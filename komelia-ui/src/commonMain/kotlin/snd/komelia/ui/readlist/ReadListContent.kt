@@ -35,11 +35,13 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import snd.komelia.komga.api.model.KomeliaBook
 import snd.komelia.ui.LocalKomgaState
+import snd.komelia.ui.LocalOfflineMode
 import snd.komelia.ui.LocalWindowWidth
 import snd.komelia.ui.common.components.PageSizeSelectionDropdown
 import snd.komelia.ui.common.itemlist.BookLazyCardGrid
 import snd.komelia.ui.common.menus.BookMenuActions
 import snd.komelia.ui.common.menus.ReadListActionsMenu
+import snd.komelia.ui.common.menus.readListActionsAvailable
 import snd.komelia.ui.common.menus.bulk.BottomPopupBulkActionsPanel
 import snd.komelia.ui.common.menus.bulk.BulkActionsContainer
 import snd.komelia.ui.common.menus.bulk.ReadListBulkActionsContent
@@ -169,7 +171,8 @@ private fun ReadListToolbar(
         )
 
         val isAdmin = LocalKomgaState.current.authenticatedUser.collectAsState().value?.roleAdmin() ?: true
-        if (isAdmin) {
+        val isOffline = LocalOfflineMode.current.collectAsState().value
+        if (readListActionsAvailable()) {
             Box {
                 var expandActions by remember { mutableStateOf(false) }
                 IconButton(onClick = { expandActions = true }) {
@@ -183,6 +186,8 @@ private fun ReadListToolbar(
                     onDismissRequest = { expandActions = false }
                 )
             }
+        }
+        if (isAdmin && !isOffline) {
             IconButton(onClick = onEditModeEnable) { Icon(Icons.Default.EditNote, null) }
         }
 

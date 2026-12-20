@@ -18,6 +18,7 @@ import snd.komelia.offline.tasks.model.TaskEntry
 import snd.komelia.offline.tasks.repository.OfflineTasksRepository
 import snd.komga.client.book.KomgaBookId
 import snd.komga.client.library.KomgaLibraryId
+import snd.komga.client.readlist.KomgaReadListId
 import snd.komga.client.series.KomgaSeriesId
 
 class OfflineTaskEmitter(
@@ -168,6 +169,30 @@ class OfflineTaskEmitter(
             TaskEntry(
                 priority = priority,
                 task = DownloadSeries(seriesId),
+            )
+        )
+    }
+
+    suspend fun downloadReadList(
+        readListId: KomgaReadListId,
+        priority: Int = DEFAULT_PRIORITY,
+    ) {
+        submitTask(
+            TaskEntry(
+                priority = priority,
+                task = TaskData.DownloadReadList(readListId),
+            )
+        )
+    }
+
+    suspend fun deleteReadList(
+        readListId: KomgaReadListId,
+        priority: Int = DEFAULT_PRIORITY,
+    ) {
+        submitTask(
+            TaskEntry(
+                priority = priority,
+                task = TaskData.DeleteReadList(readListId),
             )
         )
     }

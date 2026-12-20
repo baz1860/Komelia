@@ -10,6 +10,7 @@ import snd.komelia.AppNotifications
 import snd.komelia.AppWindowState
 import snd.komelia.KomgaAuthenticationState
 import snd.komelia.offline.sync.model.DownloadEvent
+import snd.komelia.offline.tasks.OfflineTaskEmitter
 import snd.komelia.ui.platform.PlatformType
 import snd.komelia.ui.platform.WindowSizeClass
 import snd.komga.client.library.KomgaLibrary
@@ -32,5 +33,6 @@ val LocalReloadEvents = staticCompositionLocalOf<SharedFlow<Unit>> { error("Relo
 val LocalBookDownloadEvents =
     staticCompositionLocalOf<SharedFlow<DownloadEvent>?> { error("Book download event flow was not initialized") }
 val LocalOfflineAvailable = compositionLocalOf { false }
+val LocalOfflineTaskEmitter = staticCompositionLocalOf<OfflineTaskEmitter?> { null }
 val LocalOfflineMode = staticCompositionLocalOf<StateFlow<Boolean>> { error("offline mode flow was not initialized") }
 val LocalKomgaState = staticCompositionLocalOf<KomgaAuthenticationState> { error("komga state was not initialized") }

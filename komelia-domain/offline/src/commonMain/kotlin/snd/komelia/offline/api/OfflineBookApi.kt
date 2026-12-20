@@ -53,6 +53,7 @@ class OfflineBookApi(
     private val readProgressRepository: OfflineReadProgressRepository,
     private val actions: OfflineActions,
     private val fileContentExtractors: BookContentExtractors,
+    private val readListApi: OfflineReadListApi,
 
     private val offlineUserId: StateFlow<KomgaUserId>,
 ) : KomgaBookApi {
@@ -251,7 +252,7 @@ class OfflineBookApi(
     }
 
     override suspend fun getAllReadListsByBook(bookId: KomgaBookId): List<KomgaReadList> {
-        return emptyList()
+        return readListApi.getAllByBook(bookId)
     }
 
     override suspend fun getPage(bookId: KomgaBookId, page: Int): ByteArray {

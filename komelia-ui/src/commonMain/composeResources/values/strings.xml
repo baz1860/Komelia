@@ -407,6 +407,11 @@
     <string name="readlist_delete_confirm_confirm">Yes, delete read list "%1$s"</string>
     <string name="readlist_edit">Edit</string>
     <string name="readlist_delete">Delete</string>
+    <string name="readlist_download">Download</string>
+    <string name="readlist_download_confirm">Download read list "%1$s"? Books already on this device are skipped, and books added to the list later download when you next sign in.</string>
+    <string name="readlist_delete_downloaded">Delete downloaded</string>
+    <string name="readlist_delete_downloaded_confirm_title">Delete downloaded read list</string>
+    <string name="readlist_delete_downloaded_confirm_body">Read list %1$s and its books will be removed from this device. Books that another downloaded read list uses are kept.</string>
     <string name="readlist_search_or_create">Search or create read list</string>
     <string name="readlist_exists">A read list with this name already exists</string>
     <string name="readlist_book_duplicate">already contains this book</string>
