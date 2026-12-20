@@ -95,6 +95,13 @@ android {
         }
     }
     buildTypes {
+        debug {
+            // separate package so the debug build installs alongside the release app
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+            // the updater would offer release APKs, which install as a different package
+            buildConfigField("boolean", "ENABLE_SELF_UPDATES", "false")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
