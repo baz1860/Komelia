@@ -349,6 +349,9 @@
     <string name="series_filter_sort_release_date_desc">Latest Release Date</string>
     <string name="series_filter_sort_updated_asc">Oldest Update</string>
     <string name="series_filter_sort_updated_desc">Latest Update</string>
+    <string name="series_filter_sort_random">Random</string>
+    <string name="library_random_series">Random series</string>
+    <string name="library_random_unread_series">Random unread</string>
     <string name="series_filter_filter_tags_label">Filter tags</string>
 
     <string name="series_filter_read_status">Read status</string>

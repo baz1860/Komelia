@@ -29,6 +29,8 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.Res
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.library_all_libraries
+import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.library_random_series
+import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.library_random_unread_series
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.library_tab_collections
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.library_tab_readlists
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.library_tab_series
@@ -104,7 +106,14 @@ class LibraryScreen(
                                 readListsCount = vm.readListsCount,
                                 onBrowseClick = vm::toBrowseTab,
                                 onCollectionsClick = vm::toCollectionsTab,
-                                onReadListsClick = vm::toReadListsTab
+                                onReadListsClick = vm::toReadListsTab,
+                                randomSeriesEnabled = vm.seriesTabState.totalSeriesCount > 0,
+                                onRandomSeriesClick = {
+                                    vm.seriesTabState.openRandomSeries { navigator.push(seriesScreen(it)) }
+                                },
+                                onRandomUnreadSeriesClick = {
+                                    vm.seriesTabState.openRandomUnreadSeries { navigator.push(seriesScreen(it)) }
+                                },
                             )
                         }
 
@@ -247,6 +256,9 @@ fun LibraryToolBar(
     onBrowseClick: () -> Unit,
     onCollectionsClick: () -> Unit,
     onReadListsClick: () -> Unit,
+    randomSeriesEnabled: Boolean,
+    onRandomSeriesClick: () -> Unit,
+    onRandomUnreadSeriesClick: () -> Unit,
 ) {
 
     val chipColors = AppFilterChipDefaults.filterChipColors()
@@ -316,6 +328,28 @@ fun LibraryToolBar(
                     border = null,
                 )
             }
+
+        item {
+            FilterChip(
+                onClick = onRandomSeriesClick,
+                enabled = randomSeriesEnabled,
+                selected = false,
+                label = { Text(stringResource(Res.string.library_random_series)) },
+                colors = chipColors,
+                border = null,
+            )
+        }
+
+        item {
+            FilterChip(
+                onClick = onRandomUnreadSeriesClick,
+                enabled = randomSeriesEnabled,
+                selected = false,
+                label = { Text(stringResource(Res.string.library_random_unread_series)) },
+                colors = chipColors,
+                border = null,
+            )
+        }
 
     }
 }
