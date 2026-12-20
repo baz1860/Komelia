@@ -112,6 +112,7 @@ import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.series_filter_s
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.series_filter_sort_release_date_desc
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.series_filter_sort_title_asc
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.series_filter_sort_title_desc
+import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.series_filter_sort_random
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.series_filter_sort_updated_asc
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.series_filter_sort_updated_desc
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.series_reading_direction_left_to_right
@@ -266,6 +267,7 @@ data object AppStrings {
             LibrarySeriesTabState.SeriesSort.RELEASE_DATE_DESC -> Res.string.series_filter_sort_release_date_desc
             LibrarySeriesTabState.SeriesSort.UPDATED_DESC -> Res.string.series_filter_sort_updated_desc
             LibrarySeriesTabState.SeriesSort.UPDATED_ASC -> Res.string.series_filter_sort_updated_asc
+            LibrarySeriesTabState.SeriesSort.RANDOM -> Res.string.series_filter_sort_random
         }
     }
 

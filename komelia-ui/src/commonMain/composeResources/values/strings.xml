@@ -4,6 +4,7 @@
     <string name="home_filter_all">All</string>
     <string name="home_filter_default_keep_reading">Keep reading</string>
     <string name="home_filter_default_on_deck">On deck</string>
+    <string name="home_filter_default_continue_read_lists">Continue read lists</string>
     <string name="home_filter_default_recently_realeased_books">Recently released books</string>
     <string name="home_filter_default_recently_added_books">Recently added books</string>
     <string name="home_filter_default_recently_added_series">Recently added series</string>
@@ -348,6 +349,9 @@
     <string name="series_filter_sort_release_date_desc">Latest Release Date</string>
     <string name="series_filter_sort_updated_asc">Oldest Update</string>
     <string name="series_filter_sort_updated_desc">Latest Update</string>
+    <string name="series_filter_sort_random">Random</string>
+    <string name="library_random_series">Random series</string>
+    <string name="library_random_unread_series">Random unread</string>
     <string name="series_filter_filter_tags_label">Filter tags</string>
 
     <string name="series_filter_read_status">Read status</string>
