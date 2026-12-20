@@ -33,6 +33,7 @@ import snd.komelia.settings.model.PagedReadingDirection.RIGHT_TO_LEFT
 import snd.komelia.ui.reader.image.ScreenScaleState
 import snd.komelia.ui.reader.image.common.PagedReaderHelpDialog
 import snd.komelia.ui.reader.image.common.ReaderControlsOverlay
+import snd.komelia.ui.platform.LockScreenOrientation
 import snd.komelia.ui.reader.image.common.ReaderImageContent
 import snd.komelia.ui.reader.image.common.ScalableContainer
 import snd.komelia.ui.reader.image.paged.PagedReaderState.Page
@@ -64,6 +65,8 @@ fun BoxScope.PagedReaderContent(
     val layoutOffset = pagedReaderState.layoutOffset.collectAsState().value
 
     val currentContainerSize = screenScaleState.areaSize.collectAsState().value
+    val gtcModeEnabled = pagedReaderState.gtcModeEnabled.collectAsState().value
+    LockScreenOrientation(locked = gtcModeEnabled)
 
     val coroutineScope = rememberCoroutineScope()
     ReaderControlsOverlay(
@@ -96,7 +99,7 @@ fun BoxScope.PagedReaderContent(
                 TransitionPage(transitionPage)
             } else {
                 when (layout) {
-                    SINGLE_PAGE -> pages.firstOrNull()?.let { SinglePageLayout(it) }
+                    SINGLE_PAGE -> pages.firstOrNull()?.let { SinglePageLayout(it, gtcModeEnabled) }
                     DOUBLE_PAGES, DOUBLE_PAGES_NO_COVER -> DoublePageLayout(pages, readingDirection)
                 }
             }
@@ -165,13 +168,34 @@ private fun TransitionPage(page: TransitionPage) {
 }
 
 @Composable
-private fun SinglePageLayout(page: Page) {
+private fun SinglePageLayout(page: Page, gtcModeEnabled: Boolean) {
     Layout(content = { ReaderImageContent(page.imageResult) }) { measurable, constraints ->
-        val placeable = measurable.first().measure(constraints)
-        val startPadding = (constraints.maxWidth - placeable.width) / 2
-        val topPadding = ((constraints.maxHeight - placeable.height) / 2).coerceAtLeast(0)
-        layout(constraints.maxWidth, constraints.maxHeight) {
-            placeable.placeRelative(startPadding, topPadding)
+        val (rotate, childConstraints) = GtcReaderSupport.computeRotationLayout(
+            gtcModeEnabled, page.metadata, constraints
+        )
+
+        val placeable = measurable.first().measure(childConstraints)
+
+        if (rotate) {
+            // after rotation the placeable's width/height swap on screen
+            val effectiveWidth = placeable.height
+            val effectiveHeight = placeable.width
+            val startPadding = (constraints.maxWidth - effectiveWidth) / 2
+            val topPadding = ((constraints.maxHeight - effectiveHeight) / 2).coerceAtLeast(0)
+            layout(constraints.maxWidth, constraints.maxHeight) {
+                placeable.placeRelativeWithLayer(
+                    x = startPadding + (effectiveWidth - placeable.width) / 2,
+                    y = topPadding + (effectiveHeight - placeable.height) / 2,
+                ) {
+                    rotationZ = 90f
+                }
+            }
+        } else {
+            val startPadding = (constraints.maxWidth - placeable.width) / 2
+            val topPadding = ((constraints.maxHeight - placeable.height) / 2).coerceAtLeast(0)
+            layout(constraints.maxWidth, constraints.maxHeight) {
+                placeable.placeRelative(startPadding, topPadding)
+            }
         }
     }
 }

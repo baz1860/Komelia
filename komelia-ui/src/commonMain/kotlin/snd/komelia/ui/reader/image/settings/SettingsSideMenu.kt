@@ -49,6 +49,8 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.unit.dp
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.Res
+import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.reader_rotate_wide_pages
+import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.reader_rotate_wide_pages_description
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.reader_close_book
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.reader_continuous_page_spacing
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.reader_continuous_reading_direction
@@ -457,6 +459,15 @@ private fun ColumnScope.PagedReaderSettingsContent(
                 contentPadding = PaddingValues(horizontal = 10.dp)
             )
         }
+
+        val gtcModeEnabled = pageState.gtcModeEnabled.collectAsState().value
+        SwitchWithLabel(
+            checked = gtcModeEnabled,
+            onCheckedChange = pageState::onGtcModeEnabledChange,
+            label = { Text(stringResource(Res.string.reader_rotate_wide_pages)) },
+            supportingText = { Text(stringResource(Res.string.reader_rotate_wide_pages_description)) },
+            contentPadding = PaddingValues(horizontal = 10.dp)
+        )
     }
 }
 
