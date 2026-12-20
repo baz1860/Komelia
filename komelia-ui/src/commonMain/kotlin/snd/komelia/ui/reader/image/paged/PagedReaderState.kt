@@ -86,11 +86,13 @@ class PagedReaderState(
     val layout = MutableStateFlow(SINGLE_PAGE)
     val layoutOffset = MutableStateFlow(false)
     val scaleType = MutableStateFlow(LayoutScaleType.SCREEN)
+    val gtcModeEnabled = MutableStateFlow(false)
     val readingDirection = MutableStateFlow(LEFT_TO_RIGHT)
 
     suspend fun initialize() {
         layout.value = settingsRepository.getPagedReaderDisplayLayout().first()
         scaleType.value = settingsRepository.getPagedReaderScaleType().first()
+        gtcModeEnabled.value = settingsRepository.getGtcModeEnabled().first()
         readingDirection.value = when (readerState.series.value?.metadata?.readingDirection) {
             KomgaReadingDirection.LEFT_TO_RIGHT -> LEFT_TO_RIGHT
             KomgaReadingDirection.RIGHT_TO_LEFT -> RIGHT_TO_LEFT
@@ -118,9 +120,11 @@ class PagedReaderState(
                     readingDirection = readingDirection.value,
                 )
                 val containerSize = screenScaleState.areaSize.value
-                val maxPageSize = getMaxPageSize(spread.pages.map { it.metadata }, containerSize)
+                val pagesMeta = spread.pages.map { it.metadata }
+                val gtcApplied = pagesMeta.singleOrNull()?.let { isGtcApplicable(it, containerSize) } ?: false
+                val maxPageSize = getMaxPageSize(pagesMeta, gtcAdjustedContainerSize(pagesMeta, containerSize))
                 val targetSize = fitToScreenZoom(spread.pages, maxPageSize, layout.value)
-                screenScaleState.setTargetSize(targetSize.toSize())
+                screenScaleState.setTargetSize(GtcReaderSupport.swapIfApplicable(gtcApplied, targetSize).toSize())
             }
             .launchIn(stateScope)
 
@@ -140,7 +144,9 @@ class PagedReaderState(
         screenScaleState: ScreenScaleState,
         readingDirection: PagedReadingDirection,
     ) {
-        val maxPageSize = getMaxPageSize(spread.pages.map { it.metadata }, screenScaleState.areaSize.value)
+        val containerSize = screenScaleState.areaSize.value
+        val pagesMeta = spread.pages.map { it.metadata }
+        val maxPageSize = getMaxPageSize(pagesMeta, gtcAdjustedContainerSize(pagesMeta, containerSize))
         val zoomFactor = screenScaleState.transformation.value.scale
         val offset = screenScaleState.transformation.value.offset
         val areaSize = screenScaleState.areaSize.value.toSize()
@@ -152,7 +158,15 @@ class PagedReaderState(
         pages.forEachIndexed { index, result ->
             if (result.imageResult is ReaderImageResult.Success) {
                 val image = result.imageResult.image
-                val imageDisplaySize = image.calculateSizeForArea(maxPageSize, stretchToFit) ?: maxPageSize
+
+                if (isGtcApplicable(result.metadata, containerSize)) {
+                    // page is rotated 90 degrees for display, so pan/zoom offsets computed in
+                    // unrotated screen space don't map onto it. Show the whole page scaled to fit.
+                    GtcReaderSupport.updateImage(image, maxPageSize, stretchToFit)
+                    return@forEachIndexed
+                }
+
+                val imageDisplaySize = image.calculateSizeForArea(maxPageSize, stretchToFit)?: maxPageSize
 
                 val imageHorizontalVisibleWidth =
                     (imageDisplaySize.width * zoomFactor - areaSize.width) / 2
@@ -356,14 +370,17 @@ class PagedReaderState(
 
     private suspend fun completeLoadJob(pages: List<Page>): PagesLoadJob {
         val containerSize = screenScaleState.areaSize.value
-        val maxPageSize = getMaxPageSize(pages.map { it.metadata }, containerSize)
+        val pagesMeta = pages.map { it.metadata }
+        val maxPageSize = getMaxPageSize(pagesMeta, gtcAdjustedContainerSize(pagesMeta, containerSize))
+        val gtcRotationApplied = pagesMeta.singleOrNull()?.let { isGtcApplicable(it, containerSize) } ?: false
         val newScale = calculateScreenScale(
             pages,
             areaSize = containerSize,
             maxPageSize = maxPageSize,
             scaleType = scaleType.value,
             displayLayout = layout.value,
-            stretchToFit = readerState.imageStretchToFit.value
+            stretchToFit = readerState.imageStretchToFit.value,
+            gtcRotationApplied = gtcRotationApplied,
         )
         val spread = PageSpread(pages)
         when (readingDirection.value) {
@@ -522,6 +539,19 @@ class PagedReaderState(
         onScaleTypeChange(newScale)
     }
 
+    fun onGtcModeEnabledChange(enabled: Boolean) {
+        this.gtcModeEnabled.value = enabled
+        val currentPage = currentSpread.value.pages.firstOrNull()?.metadata
+        if (currentPage != null) loadPage(spreadIndexOf(currentPage))
+        stateScope.launch { settingsRepository.putGtcModeEnabled(enabled) }
+    }
+
+    private fun isGtcApplicable(pageMetadata: PageMetadata, containerSize: IntSize): Boolean =
+        GtcReaderSupport.isApplicable(gtcModeEnabled.value, layout.value, pageMetadata, containerSize)
+
+    private fun gtcAdjustedContainerSize(pages: List<PageMetadata>, containerSize: IntSize): IntSize =
+        GtcReaderSupport.adjustedContainerSize(gtcModeEnabled.value, layout.value, pages, containerSize)
+
     fun onReadingDirectionChange(readingDirection: PagedReadingDirection) {
         this.readingDirection.value = readingDirection
         stateScope.launch { settingsRepository.putPagedReaderReadingDirection(readingDirection) }
@@ -534,11 +564,17 @@ class PagedReaderState(
         scaleType: LayoutScaleType,
         displayLayout: PageDisplayLayout,
         stretchToFit: Boolean,
+        gtcRotationApplied: Boolean = false,
     ): ScreenScaleState {
         val scaleState = ScreenScaleState()
         scaleState.setAreaSize(areaSize)
 
         val fitToScreenSize = fitToScreenZoom(pages, maxPageSize, displayLayout)
+        if (gtcRotationApplied) {
+            GtcReaderSupport.applyFixedScale(scaleState, fitToScreenSize)
+            return scaleState
+        }
+
         scaleState.setTargetSize(fitToScreenSize.toSize())
 
         val actualSpreadSize = pages.map {

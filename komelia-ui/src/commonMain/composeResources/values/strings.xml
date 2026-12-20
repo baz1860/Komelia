@@ -1040,4 +1040,6 @@
     <string name="error_restart">Restart</string>
     <string name="error_exit">Exit</string>
 
+    <string name="reader_rotate_wide_pages">Rotate wide pages</string>
+    <string name="reader_rotate_wide_pages_description">Turn landscape pages sideways to fill a portrait screen. Locks the screen to portrait while on.</string>
 </resources>
