@@ -2,6 +2,7 @@
   import {faXmark} from '@fortawesome/free-solid-svg-icons';
   import {onDestroy, onMount} from 'svelte';
   import Fa from 'svelte-fa';
+  import {type BritishEntry, lookupBritish} from '$lib/functions/british-dictionary';
 
   interface DictionaryDefinition {
     partOfSpeech: string;
@@ -25,6 +26,7 @@
   let loading = true;
   let error = '';
   let definitions: DictionaryDefinition[] = [];
+  let phonetic: string | undefined;
   let abortController: AbortController | undefined;
   let loadedWord = '';
 
@@ -51,16 +53,17 @@
     loading = true;
     error = '';
     definitions = [];
+    phonetic = undefined;
 
     try {
-      const response = await fetchDictionary(value, controller.signal);
+      const result = await fetchDictionary(value, controller.signal);
 
-      if (!response.ok) {
-        throw new Error('No definition found');
+      if (!result.found) {
+        throw new Error(result.status === 404 ? 'No definition found' : 'Could not load definition');
       }
 
-      const entries = await response.json();
-      definitions = extractDefinitions(entries);
+      definitions = extractDefinitions(result.entries);
+      phonetic = result.phonetic;
       if (!definitions.length) {
         throw new Error('No definition found');
       }
@@ -75,25 +78,17 @@
     }
   }
 
-  function fetchDictionary(value: string, signal: AbortSignal): Promise<Response> {
+  function fetchDictionary(value: string, signal: AbortSignal) {
     const dictionaryWindow = window as DictionaryFetchWindow;
     const fetchFunction = dictionaryWindow.originalFetch ?? window.fetch;
-    const url = `https://api.dictionaryapi.dev/api/v2/entries/en/${
-      encodeURIComponent(value.toLowerCase())
-    }`;
-
-    return fetchFunction.call(window, url, {signal, cache: 'no-store'});
+    return lookupBritish(value, fetchFunction, signal);
   }
 
-  function extractDefinitions(entries: any): DictionaryDefinition[] {
-    if (!Array.isArray(entries)) {
-      return [];
-    }
-
+  function extractDefinitions(entries: BritishEntry[]): DictionaryDefinition[] {
     return entries
       .flatMap((entry) =>
-        (entry.meanings || []).flatMap((meaning: any) =>
-          (meaning.definitions || []).map((definition: any) => ({
+        (entry.meanings || []).flatMap((meaning) =>
+          (meaning.definitions || []).map((definition) => ({
             partOfSpeech: meaning.partOfSpeech || '',
             definition: definition.definition || '',
             example: definition.example
@@ -123,7 +118,12 @@
     style:border-color={fontColor}
 >
   <div class="mb-2 flex items-center justify-between gap-3">
-    <div class="min-w-0 truncate text-base font-bold">{word}</div>
+    <div class="min-w-0">
+      <div class="truncate text-base font-bold">{word}</div>
+      {#if phonetic}
+        <div class="truncate text-xs opacity-70">{phonetic}</div>
+      {/if}
+    </div>
     <button
         type="button"
         aria-label="Close dictionary"
