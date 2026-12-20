@@ -323,8 +323,8 @@
       <div class="dictionary-popup-header">
         <div>
           <div class="dictionary-popup-word">{{ dictionaryLookup.word }}</div>
-          <div v-if="dictionaryLookup.entries[0]?.phonetic" class="dictionary-popup-phonetic">
-            {{ dictionaryLookup.entries[0].phonetic }}
+          <div v-if="dictionaryLookup.phonetic" class="dictionary-popup-phonetic">
+            {{ dictionaryLookup.phonetic }}
           </div>
         </div>
         <button class="dictionary-popup-close" @click="closeDictionary">×</button>
@@ -374,6 +374,7 @@ import {SeriesDto} from '@/types/komga-series'
 import {TocEntry} from '@/types/epub'
 import TocList from '@/components/TocList.vue'
 import {flattenToc} from '@/functions/toc'
+import {BritishEntry, BritishLookupResult, lookupBritish} from '@/functions/british-dictionary'
 import ShortcutHelpDialog from '@/components/ShortcutHelpDialog.vue'
 import SettingsSelect from '@/components/SettingsSelect.vue'
 import {createR2Progression, r2ProgressionToReadingPosition} from '@/functions/readium'
@@ -507,26 +508,14 @@ const notification = reactive({
   timeout: 4000,
 })
 const clickTimer: Ref<number | undefined> = ref(undefined)
-type DictionaryDefinition = {
-  definition?: string
-  example?: string
-}
-type DictionaryMeaning = {
-  partOfSpeech?: string
-  definitions?: DictionaryDefinition[]
-}
-type DictionaryEntry = {
-  word?: string
-  phonetic?: string
-  meanings?: DictionaryMeaning[]
-}
 type DictionaryLookup = {
   word: string
   x: number
   y: number
   loading: boolean
   error?: string
-  entries: DictionaryEntry[]
+  entries: BritishEntry[]
+  phonetic?: string
 }
 type DictionaryFetchWindow = Window & {
   originalFetch?: typeof fetch
@@ -1079,14 +1068,18 @@ async function openDictionaryLookup(rawWord: string, x: number, y: number) {
   }
 
   try {
-    const response = await fetchDictionary(word)
-    if (!response.ok) {
-      throw new Error(response.status === 404 ? `No definition found for "${word}".` : 'Dictionary lookup failed.')
+    const result = await fetchDictionary(word)
+    if (!result.found) {
+      throw new Error(result.status === 404 ? `No definition found for "${word}".` : 'Dictionary lookup failed.')
     }
 
-    const entries = await response.json() as DictionaryEntry[]
     if (requestId === dictionaryLookupRequest && dictionaryLookup.value) {
-      dictionaryLookup.value = {...dictionaryLookup.value, loading: false, entries}
+      dictionaryLookup.value = {
+        ...dictionaryLookup.value,
+        loading: false,
+        entries: result.entries,
+        phonetic: result.phonetic,
+      }
     }
   } catch (error: any) {
     if (requestId === dictionaryLookupRequest && dictionaryLookup.value) {
@@ -1117,12 +1110,10 @@ function getDictionaryPopupPosition(x: number, y: number): {x: number; y: number
   }
 }
 
-function fetchDictionary(word: string): Promise<Response> {
+function fetchDictionary(word: string): Promise<BritishLookupResult> {
   const dictionaryWindow = window as DictionaryFetchWindow
   const fetchFunction = dictionaryWindow.originalFetch ?? window.fetch
-  const url = `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word.toLowerCase())}`
-
-  return fetchFunction.call(window, url, {cache: 'no-store'})
+  return lookupBritish(word, fetchFunction)
 }
 
 function closeDictionary() {
