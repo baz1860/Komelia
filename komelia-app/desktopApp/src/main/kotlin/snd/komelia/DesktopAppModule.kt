@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.io.files.Path
 import okhttp3.Cache
+import okhttp3.ConnectionPool
+import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import snd.komelia.AppDirectories.onnxRuntimeWorkingDir
@@ -111,6 +113,9 @@ class DesktopAppModule(
         .connectTimeout(0, TimeUnit.SECONDS)
         .writeTimeout(0, TimeUnit.SECONDS)
         .readTimeout(0, TimeUnit.SECONDS)
+        // default limit of 5 is shared by thumbnails, pages, api calls and the permanently open events connection
+        .dispatcher(Dispatcher().apply { maxRequestsPerHost = 16 })
+        .connectionPool(ConnectionPool(16, 5, TimeUnit.MINUTES))
         .addInterceptor(HttpLoggingInterceptor { okHttpLogger.info { it } }
             .setLevel(HttpLoggingInterceptor.Level.BASIC))
         .build()

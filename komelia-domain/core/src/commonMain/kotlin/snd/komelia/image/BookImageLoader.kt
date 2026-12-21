@@ -2,9 +2,13 @@ package snd.komelia.image
 
 import coil3.disk.DiskCache
 import io.github.oshai.kotlinlogging.KotlinLogging
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import okio.FileSystem
 import okio.Path.Companion.toPath
 import snd.komelia.komga.api.KomgaBookApi
@@ -20,6 +24,25 @@ class BookImageLoader(
     val diskCache: DiskCache?,
 ) {
     val fileSystem = diskCache?.fileSystem
+
+    private class PageLock(val mutex: Mutex = Mutex(), var users: Int = 0)
+
+    private val pageLocksGuard = Mutex()
+    private val pageLocks = mutableMapOf<String, PageLock>()
+
+    /**
+     * Downloads page to the disk cache without decoding it. Does nothing if there's no disk cache.
+     * Failures are only logged, page will be requested again when it's actually loaded
+     */
+    suspend fun prefetch(bookId: KomgaBookId, page: Int) {
+        if (diskCache == null) return
+        try {
+            doLoad(bookId, page).close()
+        } catch (e: Throwable) {
+            currentCoroutineContext().ensureActive()
+            logger.warn(e) { "failed to prefetch page $page of book ${bookId.value}" }
+        }
+    }
 
     suspend fun loadReaderImage(bookId: KomgaBookId, page: Int): ReaderImageResult {
         return try {
@@ -60,21 +83,37 @@ class BookImageLoader(
             return ImageSource.MemorySource(bytes)
         }
 
-        val existingSnapshot = diskCache.openSnapshot(pageId.toString())
-        val fileSystem = diskCache.fileSystem
-        if (existingSnapshot != null) {
-            return ImageSource.FilePathSource(existingSnapshot)
+        val cacheKey = pageId.toString()
+        // if the same page is already being downloaded wait for it instead of starting another download
+        return withPageLock(cacheKey) {
+            val existingSnapshot = diskCache.openSnapshot(cacheKey)
+            if (existingSnapshot != null) {
+                return@withPageLock ImageSource.FilePathSource(existingSnapshot)
+            }
+
+            val bytes = bookClient.value.getPage(bookId, page)
+            val newSnapshot = writeToDiskCache(
+                fileSystem = diskCache.fileSystem,
+                cacheKey = cacheKey,
+                bytes = bytes
+            )
+
+            newSnapshot?.let { ImageSource.FilePathSource(it) }
+                ?: ImageSource.MemorySource(bytes)
         }
+    }
 
-        val bytes = bookClient.value.getPage(bookId, page)
-        val newSnapshot = writeToDiskCache(
-            fileSystem = fileSystem,
-            cacheKey = pageId.toString(),
-            bytes = bytes
-        )
-
-        return newSnapshot?.let { ImageSource.FilePathSource(it) }
-            ?: ImageSource.MemorySource(bytes)
+    private suspend fun <T> withPageLock(key: String, block: suspend () -> T): T {
+        val lock = pageLocksGuard.withLock {
+            pageLocks.getOrPut(key) { PageLock() }.also { it.users++ }
+        }
+        try {
+            return lock.mutex.withLock { block() }
+        } finally {
+            withContext(NonCancellable) {
+                pageLocksGuard.withLock { if (--lock.users == 0) pageLocks.remove(key) }
+            }
+        }
     }
 
     private fun writeToDiskCache(

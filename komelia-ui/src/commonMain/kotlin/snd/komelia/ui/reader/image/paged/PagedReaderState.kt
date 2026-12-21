@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import snd.komelia.AppNotifications
 import snd.komelia.image.BookImageLoader
@@ -46,6 +47,8 @@ import snd.komelia.ui.reader.image.PageMetadata
 import snd.komelia.ui.reader.image.ReaderState
 import snd.komelia.ui.reader.image.ScreenScaleState
 import snd.komelia.ui.reader.image.SpreadIndex
+import snd.komelia.ui.reader.image.common.PREFETCH_PAGES
+import snd.komelia.ui.reader.image.common.PageDownloads
 import snd.komelia.ui.reader.image.paged.PagedReaderState.TransitionPage.BookEnd
 import snd.komelia.ui.reader.image.paged.PagedReaderState.TransitionPage.BookStart
 import snd.komga.client.common.KomgaReadingDirection
@@ -62,7 +65,12 @@ class PagedReaderState(
     val screenScaleState: ScreenScaleState,
 ) {
     private val stateScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val pageLoadScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    // cancelled on each page change. Parallelism of 1 is required for PageDownloads and image cache updates
+    private val pageLoadScope = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
+
+    // not cancelled on page change, otherwise unfinished preload of the next page would have to start from the beginning
+    private val downloadScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val pageDownloads = PageDownloads(imageLoader, downloadScope)
 
     private val imageCache = Cache.Builder<PageId, Deferred<Page>>()
         .maximumCacheSize(10)
@@ -136,6 +144,8 @@ class PagedReaderState(
 
     fun stop() {
         stateScope.coroutineContext.cancelChildren()
+        pageLoadScope.coroutineContext.cancelChildren()
+        downloadScope.coroutineContext.cancelChildren()
         imageCache.invalidateAll()
     }
 
@@ -319,13 +329,16 @@ class PagedReaderState(
     }
 
     private suspend fun loadSpread(loadSpreadIndex: Int) {
+        val spreads = pageSpreads.value
         val loadRange = getSpreadLoadRange(loadSpreadIndex)
-        val currentSpreadMetadata = pageSpreads.value[loadSpreadIndex]
+        val prefetchPages = getPrefetchPages(spreads, loadRange.last + 1)
+        pageDownloads.cancelAllExcept(spreads.slice(loadRange).flatten() + prefetchPages)
+
+        val currentSpreadMetadata = spreads[loadSpreadIndex]
         val currentSpreadJob = launchSpreadLoadJob(currentSpreadMetadata)
 
-        loadRange.filter { it != loadSpreadIndex }.forEach { spreadIndex ->
-            enqueueSpreadLoadJob(pageSpreads.value[spreadIndex])
-        }
+        val adjacentSpreadJobs = loadRange.filter { it != loadSpreadIndex }
+            .map { spreadIndex -> launchSpreadLoadJob(spreads[spreadIndex]) }
 
         if (currentSpreadJob.isActive) {
             delay(10)
@@ -343,6 +356,16 @@ class PagedReaderState(
 
         val newScale = completedPagesJob.scale
         screenScaleState.apply(newScale)
+
+        adjacentSpreadJobs.joinAll()
+        pageDownloads.prefetch(prefetchPages)
+    }
+
+    private fun getPrefetchPages(spreads: List<List<PageMetadata>>, fromSpread: Int): List<PageMetadata> {
+        val nextBookPages = readerState.booksState.value?.nextBookPages ?: emptyList()
+        return spreads.drop(fromSpread).flatten().take(PREFETCH_PAGES)
+            .plus(nextBookPages.take(PREFETCH_PAGES))
+            .take(PREFETCH_PAGES)
     }
 
     data class PagesLoadJob(
@@ -356,10 +379,13 @@ class PagedReaderState(
             val cached = imageCache.get(pageId)
 
             if (cached != null && !cached.isCancelled) cached
-            else pageLoadScope.async {
+            else downloadScope.async {
                 val imageResult = imageLoader.loadReaderImage(meta.bookId, meta.pageNumber)
                 Page(meta, imageResult)
-            }.also { imageCache.put(pageId, it) }
+            }.also {
+                imageCache.put(pageId, it)
+                pageDownloads.track(pageId, it)
+            }
         }
 
         return pageLoadScope.async {
@@ -402,11 +428,6 @@ class PagedReaderState(
 
         return PagesLoadJob(spread, newScale)
 
-    }
-
-    @Suppress("DeferredResultUnused")
-    private fun enqueueSpreadLoadJob(pagesMeta: List<PageMetadata>) {
-        launchSpreadLoadJob(pagesMeta)
     }
 
     private fun getMaxPageSize(pages: List<PageMetadata>, containerSize: IntSize): IntSize {

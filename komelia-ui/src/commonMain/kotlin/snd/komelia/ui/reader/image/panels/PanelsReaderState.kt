@@ -14,6 +14,7 @@ import io.github.reactivecircus.cache4k.CacheEvent.Removed
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelChildren
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import snd.komelia.AppNotifications
 import snd.komelia.image.BookImageLoader
@@ -44,6 +46,8 @@ import snd.komelia.ui.reader.image.BookState
 import snd.komelia.ui.reader.image.PageMetadata
 import snd.komelia.ui.reader.image.ReaderState
 import snd.komelia.ui.reader.image.ScreenScaleState
+import snd.komelia.ui.reader.image.common.PREFETCH_PAGES
+import snd.komelia.ui.reader.image.common.PageDownloads
 import snd.komelia.ui.reader.image.paged.PagedReaderState.TransitionPage
 import snd.komelia.ui.reader.image.paged.PagedReaderState.TransitionPage.BookEnd
 import snd.komelia.ui.reader.image.paged.PagedReaderState.TransitionPage.BookStart
@@ -66,7 +70,12 @@ class PanelsReaderState(
     val screenScaleState: ScreenScaleState,
 ) {
     private val stateScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val pageLoadScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    // cancelled on each page change. Parallelism of 1 is required for PageDownloads and image cache updates
+    private val pageLoadScope = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
+
+    // not cancelled on page change, otherwise unfinished preload of the next page would have to start from the beginning
+    private val downloadScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val pageDownloads = PageDownloads(imageLoader, downloadScope)
     private val imageCache = Cache.Builder<PageId, Deferred<PanelsPage>>()
         .maximumCacheSize(10)
         .eventListener {
@@ -147,6 +156,8 @@ class PanelsReaderState(
 
     fun stop() {
         stateScope.coroutineContext.cancelChildren()
+        pageLoadScope.coroutineContext.cancelChildren()
+        downloadScope.coroutineContext.cancelChildren()
         screenScaleState.enableOverscrollArea(false)
         imageCache.invalidateAll()
     }
@@ -354,9 +365,17 @@ class PanelsReaderState(
     }
 
     private suspend fun doPageLoad(pageIndex: Int) {
-        val pageMeta = pageMetadata.value[pageIndex]
+        val pages = pageMetadata.value
+        val pageMeta = pages[pageIndex]
+        val loadRange = (pageIndex - 1).coerceAtLeast(0)..(pageIndex + 1).coerceAtMost(pages.size - 1)
+        val nextBookPages = readerState.booksState.value?.nextBookPages ?: emptyList()
+        val prefetchPages = pages.drop(loadRange.last + 1).take(PREFETCH_PAGES)
+            .plus(nextBookPages.take(PREFETCH_PAGES))
+            .take(PREFETCH_PAGES)
+        pageDownloads.cancelAllExcept(pages.slice(loadRange) + prefetchPages)
+
         val downloadJob = launchDownload(pageMeta)
-        preloadImagesBetween(pageIndex)
+        val preloadJobs = preloadImages(loadRange.filter { it != pageIndex })
 
         if (downloadJob.isActive) {
             currentPage.value = PanelsPage(
@@ -389,14 +408,13 @@ class PanelsReaderState(
         currentPage.value = sortedPanelsPage
         screenScaleState.enableOverscrollArea(true)
         screenScaleState.apply(scale)
+
+        preloadJobs.joinAll()
+        pageDownloads.prefetch(prefetchPages)
     }
 
-    private fun preloadImagesBetween(pageIndex: Int) {
-        val previousPage = (pageIndex - 1).coerceAtLeast(0)
-        val nextPage = (pageIndex + 1).coerceAtMost(pageMetadata.value.size - 1)
-        val loadRange = (previousPage..nextPage).filter { it != pageIndex }
-
-        for (index in loadRange) {
+    private fun preloadImages(pageIndexes: List<Int>): List<Job> {
+        return pageIndexes.map { index ->
             val imageJob = launchDownload(pageMetadata.value[index])
             pageLoadScope.launch {
                 val image = imageJob.await()
@@ -411,7 +429,7 @@ class PanelsReaderState(
         val cached = imageCache.get(pageId)
         if (cached != null && !cached.isCancelled) return cached
 
-        val loadJob: Deferred<PanelsPage> = pageLoadScope.async {
+        val loadJob: Deferred<PanelsPage> = downloadScope.async {
             val imageResult = imageLoader.loadReaderImage(meta.bookId, meta.pageNumber)
             val image = imageResult.image ?: return@async PanelsPage(
                 metadata = meta,
@@ -470,6 +488,7 @@ class PanelsReaderState(
             )
         }
         imageCache.put(pageId, loadJob)
+        pageDownloads.track(pageId, loadJob)
         return loadJob
     }
 
