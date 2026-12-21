@@ -401,6 +401,12 @@ tasks.register("androidDebug") {
     dependsOn(projects.komeliaApp.androidApp.path + ":assembleDebug")
 }
 
+tasks.register("androidOptimised") {
+    description = "build optimised apk signed with debug key"
+    group = "komelia-package"
+    dependsOn(projects.komeliaApp.androidApp.path + ":assembleOptimised")
+}
+
 tasks.register("androidRelease") {
     description = "build release apk"
     group = "komelia-package"

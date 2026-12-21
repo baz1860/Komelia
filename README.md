@@ -82,6 +82,7 @@ Available architectures include:  `aarch64`, `armv7a`, `x86_64`, `x86`
 Then choose app build option:
 
 - `./gradlew :androidDebug` output in `./komelia-app/androidApp/build/outputs/apk/debug`
+- `./gradlew :androidOptimised` output in `./komelia-app/androidApp/build/outputs/apk/optimised` (release optimisations, signed with the debug key so it can be installed directly)
 - `./gradlew :androidRelease` output in `./komelia-app/androidApp/build/outputs/apk/release`
 
 

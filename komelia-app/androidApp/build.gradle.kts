@@ -121,6 +121,16 @@ android {
                 )
             )
         }
+        // same optimisations as release, but signed with the local debug key so that the apk can be installed directly
+        create("optimised") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+            // separate package so it installs alongside the release and debug apps
+            applicationIdSuffix = ".optimised"
+            versionNameSuffix = "-optimised"
+            buildConfigField("boolean", "ENABLE_SELF_UPDATES", "false")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
