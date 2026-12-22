@@ -402,7 +402,7 @@ tasks.register("androidDebug") {
 }
 
 tasks.register("androidOptimised") {
-    description = "build optimised apk signed with debug key"
+    description = "build optimised apk signed with personal key if configured, debug key otherwise"
     group = "komelia-package"
     dependsOn(projects.komeliaApp.androidApp.path + ":assembleOptimised")
 }

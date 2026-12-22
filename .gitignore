@@ -16,3 +16,5 @@ build/
 /output
 /.kotlin
 /cmake/build*
+*.jks
+*.keystore
