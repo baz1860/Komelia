@@ -112,11 +112,19 @@ docker build --platform linux/amd64 -t komelia-build-android . -f ./cmake/androi
 docker run --rm --platform linux/amd64 -v "$PWD":/build komelia-build-android aarch64
 ```
 
-Default Colima resources are too low for the native build. On Apple Silicon start it with Rosetta and more memory:
+Default Colima resources are too low for the native build. On Apple Silicon start it with Rosetta and more memory. For a Mac with 16 GB or more:
 
 ```bash
 colima start --vm-type vz --vz-rosetta --mount-type virtiofs --cpu 6 --memory 10 --disk 80
 ```
+
+For a Mac with 8 GB:
+
+```bash
+colima start --vm-type vz --vz-rosetta --mount-type virtiofs --cpu 2 --memory 6 --disk 80
+```
+
+Colima exits with `error starting vm` if `--memory` is more than the Mac allows. The build runs one compile job per CPU, so if it is killed for running out of memory, lower `--cpu`. Run `colima stop` before the Gradle build to free the memory.
 
 If `docker run` fails with permission errors, add `--user "$(id -u):$(id -g)" -e HOME=/tmp` before the `-v` option.
 
