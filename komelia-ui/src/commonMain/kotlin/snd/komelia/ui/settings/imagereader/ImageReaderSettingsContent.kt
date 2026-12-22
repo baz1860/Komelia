@@ -12,6 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.Res
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.settings_image_clear_cache
+import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.settings_image_keep_screen_on
+import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.settings_image_page_turn_haptics
+import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.settings_image_page_turn_haptics_desc
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.settings_image_volume_key_navigation
 import org.jetbrains.compose.resources.stringResource
 import snd.komelia.ui.LocalPlatform
@@ -28,6 +31,12 @@ fun ImageReaderSettingsContent(
 
     volumeKeysNavigation: Boolean,
     onVolumeKeysNavigationChange: (Boolean) -> Unit,
+
+    keepScreenOn: Boolean,
+    onKeepScreenOnChange: (Boolean) -> Unit,
+
+    pageTurnHaptics: Boolean,
+    onPageTurnHapticsChange: (Boolean) -> Unit,
 
     onCacheClear: () -> Unit,
     onnxRuntimeSettingsState: OnnxRuntimeSettingsState,
@@ -48,6 +57,17 @@ fun ImageReaderSettingsContent(
                 checked = volumeKeysNavigation,
                 onCheckedChange = onVolumeKeysNavigationChange,
                 label = { Text(stringResource(Res.string.settings_image_volume_key_navigation)) },
+            )
+            SwitchWithLabel(
+                checked = keepScreenOn,
+                onCheckedChange = onKeepScreenOnChange,
+                label = { Text(stringResource(Res.string.settings_image_keep_screen_on)) },
+            )
+            SwitchWithLabel(
+                checked = pageTurnHaptics,
+                onCheckedChange = onPageTurnHapticsChange,
+                label = { Text(stringResource(Res.string.settings_image_page_turn_haptics)) },
+                supportingText = { Text(stringResource(Res.string.settings_image_page_turn_haptics_desc)) },
             )
         }
 

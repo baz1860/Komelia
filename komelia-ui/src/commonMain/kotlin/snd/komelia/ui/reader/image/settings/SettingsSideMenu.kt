@@ -133,6 +133,7 @@ fun SettingsSideMenuOverlay(
     onFlashWithChange: (ReaderFlashColor) -> Unit,
     flashDuration: Long,
     onFlashDurationChange: (Long) -> Unit,
+    deviceSettings: @Composable () -> Unit,
 
     pagedReaderState: PagedReaderState,
     panelsReaderState: PanelsReaderState?,
@@ -254,6 +255,7 @@ fun SettingsSideMenuOverlay(
                         flashDuration = flashDuration,
                         onFlashDurationChange = onFlashDurationChange,
                     )
+                    deviceSettings()
                 }
             }
             if (onnxRuntimeSettingsState != null && isOnnxRuntimeInstalled()) {

@@ -28,6 +28,7 @@ import snd.komelia.komga.api.model.KomeliaBook
 import snd.komelia.komga.api.model.KomeliaSeries
 import snd.komelia.settings.ImageReaderSettingsRepository
 import snd.komelia.settings.model.ReaderFlashColor
+import snd.komelia.settings.model.ReaderOrientation
 import snd.komelia.settings.model.ReaderType
 import snd.komelia.ui.BookSiblingsContext
 import snd.komelia.ui.LoadState
@@ -81,6 +82,11 @@ class ReaderState(
     val flashWith = MutableStateFlow(ReaderFlashColor.BLACK)
 
     val volumeKeysNavigation = MutableStateFlow(false)
+    val keepScreenOn = MutableStateFlow(true)
+    val orientation = MutableStateFlow(ReaderOrientation.SYSTEM)
+    val customBrightnessEnabled = MutableStateFlow(false)
+    val brightness = MutableStateFlow(0.5f)
+    val pageTurnHaptics = MutableStateFlow(false)
     val pixelDensity = MutableStateFlow<Density?>(null)
 
     suspend fun initialize(bookId: KomgaBookId) {
@@ -95,6 +101,11 @@ class ReaderState(
         flashEveryNPages.value = readerSettingsRepository.getFlashEveryNPages().first()
         flashWith.value = readerSettingsRepository.getFlashWith().first()
         volumeKeysNavigation.value = readerSettingsRepository.getVolumeKeysNavigation().first()
+        keepScreenOn.value = readerSettingsRepository.getKeepScreenOn().first()
+        orientation.value = readerSettingsRepository.getOrientation().first()
+        customBrightnessEnabled.value = readerSettingsRepository.getCustomBrightnessEnabled().first()
+        brightness.value = readerSettingsRepository.getBrightness().first()
+        pageTurnHaptics.value = readerSettingsRepository.getPageTurnHaptics().first()
 
         appNotifications.runCatchingToNotifications {
             state.value = LoadState.Loading
@@ -287,6 +298,26 @@ class ReaderState(
     fun onFlashWithChange(flashWith: ReaderFlashColor) {
         this.flashWith.value = flashWith
         stateScope.launch { readerSettingsRepository.putFlashWith(flashWith) }
+    }
+
+    fun onOrientationChange(orientation: ReaderOrientation) {
+        this.orientation.value = orientation
+        stateScope.launch { readerSettingsRepository.putOrientation(orientation) }
+    }
+
+    fun onCustomBrightnessEnabledChange(enabled: Boolean) {
+        customBrightnessEnabled.value = enabled
+        stateScope.launch { readerSettingsRepository.putCustomBrightnessEnabled(enabled) }
+    }
+
+    /** Applies brightness while the slider is being dragged. Persisted by [onBrightnessChangeFinished] */
+    fun onBrightnessChange(brightness: Float) {
+        this.brightness.value = brightness
+    }
+
+    fun onBrightnessChangeFinished() {
+        val brightness = this.brightness.value
+        stateScope.launch { readerSettingsRepository.putBrightness(brightness) }
     }
 
     fun onUpsamplingModeChange(mode: UpsamplingMode) {

@@ -22,6 +22,7 @@ class AppMigrations : MigrationResourcesProvider() {
         "V13__komf_mangabaka.sql",
         "V14__epub_fullscreen_setting.sql",
         "V15__gtc_mode.sql",
+        "V16__reader_device_settings.sql",
     )
 
     override suspend fun getMigration(name: String): ByteArray? {

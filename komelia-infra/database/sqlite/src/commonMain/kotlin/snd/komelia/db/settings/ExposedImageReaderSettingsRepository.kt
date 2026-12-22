@@ -18,6 +18,7 @@ import snd.komelia.settings.model.LayoutScaleType
 import snd.komelia.settings.model.PageDisplayLayout
 import snd.komelia.settings.model.PagedReadingDirection
 import snd.komelia.settings.model.ReaderFlashColor
+import snd.komelia.settings.model.ReaderOrientation
 import snd.komelia.settings.model.ReaderType
 
 class ExposedImageReaderSettingsRepository(database: Database) : ExposedRepository(database) {
@@ -49,6 +50,11 @@ class ExposedImageReaderSettingsRepository(database: Database) : ExposedReposito
                         upsamplingMode = UpsamplingMode.valueOf(it[ImageReaderSettingsTable.upsamplingMode]),
                         loadThumbnailPreviews = it[ImageReaderSettingsTable.loadThumbnailPreviews],
                         volumeKeysNavigation = it[ImageReaderSettingsTable.volumeKeysNavigation],
+                        keepScreenOn = it[ImageReaderSettingsTable.keepScreenOn],
+                        orientation = ReaderOrientation.valueOf(it[ImageReaderSettingsTable.orientation]),
+                        customBrightnessEnabled = it[ImageReaderSettingsTable.customBrightnessEnabled],
+                        brightness = it[ImageReaderSettingsTable.brightness],
+                        pageTurnHaptics = it[ImageReaderSettingsTable.pageTurnHaptics],
                         ortUpscalerMode = UpscaleMode.valueOf(it[ImageReaderSettingsTable.ortUpscalerMode]),
                         ortUpscalerUserModelPath = it[ImageReaderSettingsTable.ortUpscalerUserModelPath]
                             ?.let { PlatformFile(it) },
@@ -81,6 +87,11 @@ class ExposedImageReaderSettingsRepository(database: Database) : ExposedReposito
                 it[linearLightDownsampling] = settings.linearLightDownsampling
                 it[loadThumbnailPreviews] = settings.loadThumbnailPreviews
                 it[volumeKeysNavigation] = settings.volumeKeysNavigation
+                it[keepScreenOn] = settings.keepScreenOn
+                it[orientation] = settings.orientation.name
+                it[customBrightnessEnabled] = settings.customBrightnessEnabled
+                it[brightness] = settings.brightness
+                it[pageTurnHaptics] = settings.pageTurnHaptics
                 it[upsamplingMode] = settings.upsamplingMode.name
                 it[ortUpscalerMode] = settings.ortUpscalerMode.name
                 it[ortUpscalerUserModelPath] = settings.ortUpscalerUserModelPath?.path

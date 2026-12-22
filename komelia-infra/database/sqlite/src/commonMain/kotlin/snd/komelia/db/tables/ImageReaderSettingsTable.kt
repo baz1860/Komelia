@@ -20,6 +20,11 @@ object ImageReaderSettingsTable : Table("ImageReaderSettings") {
 
     val loadThumbnailPreviews = bool("load_thumbnail_previews")
     val volumeKeysNavigation = bool("volume_keys_navigation")
+    val keepScreenOn = bool("keep_screen_on")
+    val orientation = text("orientation")
+    val customBrightnessEnabled = bool("custom_brightness_enabled")
+    val brightness = float("brightness")
+    val pageTurnHaptics = bool("page_turn_haptics")
 
     val flashOnPageChange = bool("flash_on_page_change")
     val flashDuration = long("flash_duration")

@@ -13,6 +13,7 @@ import snd.komelia.settings.model.LayoutScaleType
 import snd.komelia.settings.model.PageDisplayLayout
 import snd.komelia.settings.model.PagedReadingDirection
 import snd.komelia.settings.model.ReaderFlashColor
+import snd.komelia.settings.model.ReaderOrientation
 import snd.komelia.settings.model.ReaderType
 
 class ReaderSettingsRepositoryWrapper(
@@ -169,6 +170,46 @@ class ReaderSettingsRepositoryWrapper(
 
     override suspend fun putVolumeKeysNavigation(enable: Boolean) {
         wrapper.transform { it.copy(volumeKeysNavigation = enable) }
+    }
+
+    override fun getKeepScreenOn(): Flow<Boolean> {
+        return wrapper.mapState { it.keepScreenOn }
+    }
+
+    override suspend fun putKeepScreenOn(enable: Boolean) {
+        wrapper.transform { it.copy(keepScreenOn = enable) }
+    }
+
+    override fun getOrientation(): Flow<ReaderOrientation> {
+        return wrapper.mapState { it.orientation }
+    }
+
+    override suspend fun putOrientation(orientation: ReaderOrientation) {
+        wrapper.transform { it.copy(orientation = orientation) }
+    }
+
+    override fun getCustomBrightnessEnabled(): Flow<Boolean> {
+        return wrapper.mapState { it.customBrightnessEnabled }
+    }
+
+    override suspend fun putCustomBrightnessEnabled(enable: Boolean) {
+        wrapper.transform { it.copy(customBrightnessEnabled = enable) }
+    }
+
+    override fun getBrightness(): Flow<Float> {
+        return wrapper.mapState { it.brightness }
+    }
+
+    override suspend fun putBrightness(brightness: Float) {
+        wrapper.transform { it.copy(brightness = brightness) }
+    }
+
+    override fun getPageTurnHaptics(): Flow<Boolean> {
+        return wrapper.mapState { it.pageTurnHaptics }
+    }
+
+    override suspend fun putPageTurnHaptics(enable: Boolean) {
+        wrapper.transform { it.copy(pageTurnHaptics = enable) }
     }
 
     override fun getUpscalerMode(): Flow<UpscaleMode> {
