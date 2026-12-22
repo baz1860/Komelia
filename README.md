@@ -45,7 +45,7 @@ You can help translate this project to your language by using service provided b
 
 ## Build instructions
 Make sure you download all git submodules\
-`git clone --recurse-submodules https://github.com/Snd-R/Komelia` \
+`git clone --recurse-submodules https://github.com/baz1860/Komelia` \
 if you already cloned repository without recurse command run\
 `git submodule update --init --recursive`
 
@@ -55,13 +55,15 @@ Recommended way to build is by using docker images that contain all required bui
 If you want to build with system toolchain and dependencies try running:\
 `./gradlew komeliaBuildNonJvmDependencies` (Linux Only)
 
+Run all commands from the repository root.
+
 ## Desktop App
 Replace <*platform*> placeholder with your target platform. \
 Available platforms include: `linux-x86_64`, `windows-x86_64`
 
-- `docker build -t komelia-build-<platfrom> . -f ./cmake/<paltform>.Dockerfile `
-- `docker run -v .:/build komelia-build-<paltform>`
-- `./gradlew <platform>_copyJniLibs`
+- `docker build -t komelia-build-<platform> . -f ./cmake/<platform>.Dockerfile`
+- `docker run --rm -v "$PWD":/build komelia-build-<platform>`
+- `./gradlew <platform>_copyJniLibs` (for `windows-x86_64` add `--no-configuration-cache`)
 - `./gradlew buildEpubReaders`
 
 Then choose your packaging option:
@@ -74,10 +76,18 @@ Then choose your packaging option:
 Replace <*arch*> placeholder with your target architecture.\
 Available architectures include:  `aarch64`, `armv7a`, `x86_64`, `x86`
 
-- `docker build -t komelia-build-android . -f ./cmake/android.Dockerfile `
-- `docker run -v .:/build komelia-build-android <arch>`
-- `./gradlew <arch>_copyJniLibs`
-- `./gradlew buildEpubReaders`
+Most current phones and tablets are `aarch64`.
+
+Requires the Android SDK. Set `ANDROID_HOME` to its location, or set `sdk.dir` in `local.properties`.
+
+1. Build the native libraries. This is slow, but only has to be repeated when native code changes
+   - `docker build -t komelia-build-android . -f ./cmake/android.Dockerfile`
+   - `docker run --rm -v "$PWD":/build komelia-build-android <arch>`
+2. Copy the native libraries into the project: `./gradlew android-<arch>_copyJniLibs`
+3. Build the epub readers: `./gradlew buildEpubReaders`
+
+The app still builds if the native libraries are missing, but it can't display comic pages.
+For `aarch64`, check that `libvips.so` and `libkomelia_vips.so` are in `./komelia-infra/jni/src/androidMain/jniLibs/arm64-v8a`
 
 Then choose app build option:
 
@@ -85,6 +95,30 @@ Then choose app build option:
 - `./gradlew :androidOptimised` output in `./komelia-app/androidApp/build/outputs/apk/optimised` (release optimisations, signed with the debug key so it can be installed directly)
 - `./gradlew :androidRelease` output in `./komelia-app/androidApp/build/outputs/apk/release`
 
+`androidRelease` output is unsigned and has to be signed before it can be installed.
+
+### Building on macOS
+Install Android Studio (open it once to download the SDK), Node.js and either Docker Desktop or Colima. Then set these in the terminal used for the build:
+
+```bash
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+export ANDROID_HOME="$HOME/Library/Android/sdk"
+```
+
+The build image contains x86_64 tools, so on Apple Silicon add `--platform linux/amd64` to both docker commands:
+
+```bash
+docker build --platform linux/amd64 -t komelia-build-android . -f ./cmake/android.Dockerfile
+docker run --rm --platform linux/amd64 -v "$PWD":/build komelia-build-android aarch64
+```
+
+Default Colima resources are too low for the native build. On Apple Silicon start it with Rosetta and more memory:
+
+```bash
+colima start --vm-type vz --vz-rosetta --mount-type virtiofs --cpu 6 --memory 10 --disk 80
+```
+
+If `docker run` fails with permission errors, add `--user "$(id -u):$(id -g)" -e HOME=/tmp` before the `-v` option.
 
 ## Komf Wasm WebUI
 run `./gradlew :komfWebUI` output will be in `./build/komf-webui`
