@@ -94,6 +94,15 @@ android {
             includeInBundle = false
         }
     }
+    // optional personal key, configured in ~/.gradle/gradle.properties so that it's never part of the repository
+    val personalSigningConfig = providers.gradleProperty("komelia.signing.storeFile").orNull?.let { path ->
+        signingConfigs.create("personal") {
+            storeFile = file(path)
+            storePassword = providers.gradleProperty("komelia.signing.storePassword").get()
+            keyAlias = providers.gradleProperty("komelia.signing.keyAlias").get()
+            keyPassword = storePassword
+        }
+    }
     buildTypes {
         debug {
             // separate package so the debug build installs alongside the release app
@@ -121,10 +130,11 @@ android {
                 )
             )
         }
-        // same optimisations as release, but signed with the local debug key so that the apk can be installed directly
+        // same optimisations as release, but signed so that the apk can be installed directly
+        // uses personal key if it's configured, local debug key otherwise
         create("optimised") {
             initWith(getByName("release"))
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = personalSigningConfig ?: signingConfigs.getByName("debug")
             matchingFallbacks += "release"
             // separate package so it installs alongside the release and debug apps
             applicationIdSuffix = ".optimised"

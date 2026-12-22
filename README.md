@@ -92,10 +92,27 @@ For `aarch64`, check that `libvips.so` and `libkomelia_vips.so` are in `./komeli
 Then choose app build option:
 
 - `./gradlew :androidDebug` output in `./komelia-app/androidApp/build/outputs/apk/debug`
-- `./gradlew :androidOptimised` output in `./komelia-app/androidApp/build/outputs/apk/optimised` (release optimisations, signed with the debug key so it can be installed directly)
+- `./gradlew :androidOptimised` output in `./komelia-app/androidApp/build/outputs/apk/optimised` (release optimisations, signed so it can be installed directly)
 - `./gradlew :androidRelease` output in `./komelia-app/androidApp/build/outputs/apk/release`
 
 `androidRelease` output is unsigned and has to be signed before it can be installed.
+
+### Signing with your own key
+By default `androidOptimised` is signed with the debug key, which is different on every machine. Android only installs an update if it's signed with the same key as the installed app, so create your own key if you plan to keep using the build:
+
+```bash
+keytool -genkeypair -keystore ~/.android/komelia.jks -alias komelia -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=Komelia"
+```
+
+Then add it to `~/.gradle/gradle.properties` (not to the `gradle.properties` in this repository). `storeFile` has to be a full path:
+
+```properties
+komelia.signing.storeFile=/Users/<you>/.android/komelia.jks
+komelia.signing.storePassword=<password>
+komelia.signing.keyAlias=komelia
+```
+
+Back up the key file and its password. Without them you can't update the installed app, only uninstall it and start again.
 
 ### Building on macOS
 Install Android Studio (open it once to download the SDK), Node.js and either Docker Desktop or Colima. Then set these in the terminal used for the build:
