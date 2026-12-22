@@ -21,6 +21,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelChildren
@@ -58,6 +59,8 @@ import snd.komelia.settings.model.ContinuousReadingDirection.TOP_TO_BOTTOM
 import snd.komelia.ui.reader.image.PageMetadata
 import snd.komelia.ui.reader.image.ReaderState
 import snd.komelia.ui.reader.image.ScreenScaleState
+import snd.komelia.ui.reader.image.common.PREFETCH_PAGES
+import snd.komelia.ui.reader.image.common.PageDownloads
 import snd.komga.client.book.KomgaBookId
 import snd.komga.client.common.KomgaReadingDirection
 import kotlin.math.roundToInt
@@ -77,6 +80,8 @@ class ContinuousReaderState(
     private val stateScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private val imageLoadScope = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
+    private val pageDownloads = PageDownloads(imageLoader, imageLoadScope)
+    private var prefetchJob: Job? = null
 
     val lazyListState = LazyListState(0, 0)
 
@@ -406,7 +411,21 @@ class ContinuousReaderState(
             }
         }
 
-        return requestedPageJob.await()
+        val result = requestedPageJob.await()
+        imageLoadScope.launch { prefetchPagesAfter(requestPage) }
+        return result
+    }
+
+    private fun prefetchPagesAfter(page: PageMetadata) {
+        // skip the next page because it's already being loaded
+        val pages = pageIntervals.value.firstOrNull { it.book.id == page.bookId }?.pages
+            ?.filter { it.pageNumber > page.pageNumber + 1 }
+            ?.take(PREFETCH_PAGES)
+            ?: return
+
+        prefetchJob?.cancel()
+        pageDownloads.cancelAllExcept(pages)
+        prefetchJob = imageLoadScope.launch { pageDownloads.prefetch(pages) }
     }
 
     private fun launchImageJob(requestPage: PageMetadata): Deferred<ReaderImageResult> {

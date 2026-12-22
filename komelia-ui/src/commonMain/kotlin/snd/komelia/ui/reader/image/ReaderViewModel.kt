@@ -89,6 +89,7 @@ class ReaderViewModel(
         stateScope = screenModelScope,
         bookSiblingsContext = bookSiblingsContext,
         colorCorrectionRepository = colorCorrectionRepository,
+        imageLoader = imageLoader,
         pageChangeFlow = pageChangeFlow,
     )
 

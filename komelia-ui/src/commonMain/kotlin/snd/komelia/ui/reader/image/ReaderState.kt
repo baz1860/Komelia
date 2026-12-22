@@ -8,7 +8,9 @@ import io.ktor.http.HttpStatusCode.Companion.NotFound
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.first
@@ -16,6 +18,7 @@ import kotlinx.coroutines.launch
 import snd.komelia.AppNotification
 import snd.komelia.AppNotifications
 import snd.komelia.color.repository.BookColorCorrectionRepository
+import snd.komelia.image.BookImageLoader
 import snd.komelia.image.ReaderImage.PageId
 import snd.komelia.image.ReduceKernel
 import snd.komelia.image.UpsamplingMode
@@ -55,6 +58,7 @@ class ReaderState(
     private val stateScope: CoroutineScope,
     private val bookSiblingsContext: BookSiblingsContext,
     private val colorCorrectionRepository: BookColorCorrectionRepository,
+    private val imageLoader: BookImageLoader,
     val pageChangeFlow: SharedFlow<Unit>,
 ) {
     private val previewLoadScope = CoroutineScope(Dispatchers.Default.limitedParallelism(1) + SupervisorJob())
@@ -100,32 +104,40 @@ class ReaderState(
             state.value = LoadState.Loading
             val currentBooksState = booksState.value
             if (currentBooksState == null) state.value = LoadState.Loading
-            val newBook = bookApi.getOne(bookId)
 
-            val bookPages = loadBookPages(newBook.id)
+            // requests are independent of each other, run them concurrently to avoid waiting for each round trip
+            val (newBooksState, startPage, currentSeries) = coroutineScope {
+                val bookPages = async { loadBookPages(bookId) }
+                val previous = async { getPreviousBook(bookId).let { it to loadSiblingPages(it) } }
+                val next = async { getNextBook(bookId).let { it to loadSiblingPages(it) } }
 
-            val prevBook = getPreviousBook(bookId)
-            val prevBookPages = if (prevBook != null) loadBookPages(prevBook.id) else emptyList()
-            val nextBook = getNextBook(bookId)
-            val nextBookPages = if (nextBook != null) loadBookPages(nextBook.id) else emptyList()
+                val newBook = bookApi.getOne(bookId)
+                val series = async { seriesApi.getOneSeries(newBook.seriesId) }
 
-            booksState.value = BookState(
-                currentBook = newBook,
-                currentBookPages = bookPages,
-                previousBook = prevBook,
-                previousBookPages = prevBookPages,
-                nextBook = nextBook,
-                nextBookPages = nextBookPages
-            )
+                val bookProgress = newBook.readProgress
+                val startPage = when {
+                    bookProgress == null || bookProgress.completed -> 1
+                    else -> bookProgress.page
+                }
+                // start downloading first displayed page without waiting for the rest of the metadata
+                stateScope.launch(Dispatchers.Default) { imageLoader.prefetch(bookId, startPage) }
 
-            val bookProgress = newBook.readProgress
-            readProgressPage.value = when {
-                bookProgress == null || bookProgress.completed -> 1
-                else -> bookProgress.page
+                val (prevBook, prevBookPages) = previous.await()
+                val (nextBook, nextBookPages) = next.await()
+                val newBooksState = BookState(
+                    currentBook = newBook,
+                    currentBookPages = bookPages.await(),
+                    previousBook = prevBook,
+                    previousBookPages = prevBookPages,
+                    nextBook = nextBook,
+                    nextBookPages = nextBookPages
+                )
+                Triple(newBooksState, startPage, series.await())
             }
-            currentBookId.value = bookId
 
-            val currentSeries = seriesApi.getOneSeries(newBook.seriesId)
+            booksState.value = newBooksState
+            readProgressPage.value = startPage
+            currentBookId.value = bookId
             series.value = currentSeries
             // Komga reading direction describes page order, not which reader to use.
             // Only webtoon implies a reader type; ltr/rtl set the direction inside whatever
@@ -141,6 +153,10 @@ class ReaderState(
             state.value = LoadState.Success(Unit)
         }.onFailure { state.value = LoadState.Error(it) }
 
+    }
+
+    private suspend fun loadSiblingPages(book: KomeliaBook?): List<PageMetadata> {
+        return if (book != null) loadBookPages(book.id) else emptyList()
     }
 
     private suspend fun loadBookPages(bookId: KomgaBookId): List<PageMetadata> {

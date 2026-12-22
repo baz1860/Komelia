@@ -61,7 +61,7 @@ class AndroidReaderImage(
             scaleHeight = scaleHeight,
             linear = linearLightDownSampling.value,
             kernel = downSamplingKernel.value
-        ).toReaderImageData()
+        ).use { it.toReaderImageData() }
     }
 
     override suspend fun getImageRegion(
