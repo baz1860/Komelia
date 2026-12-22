@@ -113,6 +113,7 @@ fun BoxScope.SettingsOverlay(
             onFlashEveryNPagesChange = commonReaderState::onFlashEveryNPagesChange,
             flashWith = flashWith,
             onFlashWithChange = commonReaderState::onFlashWithChange,
+            deviceSettings = { ReaderDeviceSettings(commonReaderState) },
 
             onBackPress = onBackPress,
         )
@@ -147,6 +148,7 @@ fun BoxScope.SettingsOverlay(
             onFlashEveryNPagesChange = commonReaderState::onFlashEveryNPagesChange,
             flashWith = flashWith,
             onFlashWithChange = commonReaderState::onFlashWithChange,
+            deviceSettings = { ReaderDeviceSettings(commonReaderState) },
 
             pagedReaderState = pagedReaderState,
             continuousReaderState = continuousReaderState,

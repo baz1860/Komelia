@@ -466,6 +466,12 @@
     <string name="reader_image_flash_with_black">Black</string>
     <string name="reader_image_flash_with_white">White</string>
     <string name="reader_image_flash_with_white_and_black">White nad black</string>
+    <string name="reader_image_orientation">Orientation</string>
+    <string name="reader_image_orientation_system">System</string>
+    <string name="reader_image_orientation_portrait">Portrait</string>
+    <string name="reader_image_orientation_landscape">Landscape</string>
+    <string name="reader_image_custom_brightness">Custom brightness</string>
+    <string name="reader_image_custom_brightness_desc">Overrides screen brightness while reading</string>
 
     <string name="reader_pages_info">Pages info</string>
     <string name="reader_page_number">page %1$s</string>
@@ -589,6 +595,9 @@
     <string name="settings_epub_reader_type_ttsu_github">Project on Github</string>
     <string name="settings_image_title">Image Reader</string>
     <string name="settings_image_volume_key_navigation">Volume keys navigation</string>
+    <string name="settings_image_keep_screen_on">Keep screen on while reading</string>
+    <string name="settings_image_page_turn_haptics">Vibrate on page turn</string>
+    <string name="settings_image_page_turn_haptics_desc">Paged and panel modes only</string>
     <string name="settings_image_clear_cache">Clear image cache</string>
     <string name="settings_image_onnxruntime">ONNX Runtime</string>
     <string name="settings_image_onnxruntime_download">Download ONNX Runtime</string>

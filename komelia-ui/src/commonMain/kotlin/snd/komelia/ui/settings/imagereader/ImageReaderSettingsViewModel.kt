@@ -51,6 +51,8 @@ class ImageReaderSettingsViewModel(
     val linearLightDownsampling = MutableStateFlow(false)
     val loadThumbnailsPreview = MutableStateFlow(false)
     val volumeKeysNavigation = MutableStateFlow(false)
+    val keepScreenOn = MutableStateFlow(true)
+    val pageTurnHaptics = MutableStateFlow(false)
     val availableUpsamplingModes = availableUpsamplingModes()
     val availableDownsamplingKernels = availableReduceKernels()
 
@@ -62,6 +64,8 @@ class ImageReaderSettingsViewModel(
         linearLightDownsampling.value = settingsRepository.getLinearLightDownsampling().first()
         loadThumbnailsPreview.value = settingsRepository.getLoadThumbnailPreviews().first()
         volumeKeysNavigation.value = settingsRepository.getVolumeKeysNavigation().first()
+        keepScreenOn.value = settingsRepository.getKeepScreenOn().first()
+        pageTurnHaptics.value = settingsRepository.getPageTurnHaptics().first()
         onnxRuntimeSettingsState.initialize()
     }
 
@@ -88,6 +92,16 @@ class ImageReaderSettingsViewModel(
     fun onVolumeKeysNavigationChange(enable: Boolean) {
         volumeKeysNavigation.value = enable
         screenModelScope.launch { settingsRepository.putVolumeKeysNavigation(enable) }
+    }
+
+    fun onKeepScreenOnChange(enable: Boolean) {
+        keepScreenOn.value = enable
+        screenModelScope.launch { settingsRepository.putKeepScreenOn(enable) }
+    }
+
+    fun onPageTurnHapticsChange(enable: Boolean) {
+        pageTurnHaptics.value = enable
+        screenModelScope.launch { settingsRepository.putPageTurnHaptics(enable) }
     }
 
     fun onClearImageCache() {

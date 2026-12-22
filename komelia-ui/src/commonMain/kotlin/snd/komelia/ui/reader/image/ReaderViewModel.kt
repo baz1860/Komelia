@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.takeWhile
@@ -47,7 +48,7 @@ class ReaderViewModel(
     readListApi: KomgaReadListApi,
     navigator: Navigator,
     appNotifications: AppNotifications,
-    readerSettingsRepository: ImageReaderSettingsRepository,
+    private val readerSettingsRepository: ImageReaderSettingsRepository,
     imageLoader: BookImageLoader,
     readerImageFactory: ReaderImageFactory,
     markReadProgress: Boolean,
@@ -132,6 +133,8 @@ class ReaderViewModel(
         if (currentState is LoadState.Success || currentState == LoadState.Loading) return
 
         onnxRuntimeSettingsState?.initialize()
+        // needed before reader content is shown, so that the orientation lock is correct from the first frame
+        pagedReaderState.gtcModeEnabled.value = readerSettingsRepository.getGtcModeEnabled().first()
         readerState.initialize(bookId)
         screenScaleState.areaSize.takeWhile { it == IntSize.Zero }.collect()
 

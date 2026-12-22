@@ -10,6 +10,7 @@ import snd.komelia.settings.model.LayoutScaleType
 import snd.komelia.settings.model.PageDisplayLayout
 import snd.komelia.settings.model.PagedReadingDirection
 import snd.komelia.settings.model.ReaderFlashColor
+import snd.komelia.settings.model.ReaderOrientation
 import snd.komelia.settings.model.ReaderType
 import snd.komelia.settings.model.ReaderType.PAGED
 
@@ -35,6 +36,11 @@ data class ImageReaderSettings(
     val upsamplingMode: UpsamplingMode = UpsamplingMode.CATMULL_ROM,
     val loadThumbnailPreviews: Boolean = true,
     val volumeKeysNavigation: Boolean = false,
+    val keepScreenOn: Boolean = true,
+    val orientation: ReaderOrientation = ReaderOrientation.SYSTEM,
+    val customBrightnessEnabled: Boolean = false,
+    val brightness: Float = 0.5f,
+    val pageTurnHaptics: Boolean = false,
 
     val ortUpscalerMode: UpscaleMode = UpscaleMode.NONE,
     val ortUpscalerUserModelPath: PlatformFile? = null,

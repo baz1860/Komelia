@@ -33,7 +33,6 @@ import snd.komelia.settings.model.PagedReadingDirection.RIGHT_TO_LEFT
 import snd.komelia.ui.reader.image.ScreenScaleState
 import snd.komelia.ui.reader.image.common.PagedReaderHelpDialog
 import snd.komelia.ui.reader.image.common.ReaderControlsOverlay
-import snd.komelia.ui.platform.LockScreenOrientation
 import snd.komelia.ui.reader.image.common.ReaderImageContent
 import snd.komelia.ui.reader.image.common.ScalableContainer
 import snd.komelia.ui.reader.image.paged.PagedReaderState.Page
@@ -66,7 +65,6 @@ fun BoxScope.PagedReaderContent(
 
     val currentContainerSize = screenScaleState.areaSize.collectAsState().value
     val gtcModeEnabled = pagedReaderState.gtcModeEnabled.collectAsState().value
-    LockScreenOrientation(locked = gtcModeEnabled)
 
     val coroutineScope = rememberCoroutineScope()
     ReaderControlsOverlay(

@@ -95,6 +95,10 @@ fun ReaderContent(
         commonReaderState.pixelDensity.value = density
     }
     ReaderTypeNotification(commonReaderState, pagedReaderState, continuousReaderState, panelsReaderState)
+    ReaderDeviceEffects(
+        state = commonReaderState,
+        rotateWidePages = pagedReaderState.gtcModeEnabled.collectAsState().value,
+    )
 
     val topLevelFocus = remember { FocusRequester() }
     val volumeKeysNavigation = commonReaderState.volumeKeysNavigation.collectAsState().value

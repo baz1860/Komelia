@@ -25,6 +25,10 @@ class ImageReaderSettingsScreen : Screen {
                 onLoadThumbnailPreviewsChange = vm::onLoadThumbnailsPreviewChange,
                 volumeKeysNavigation = vm.volumeKeysNavigation.collectAsState().value,
                 onVolumeKeysNavigationChange = vm::onVolumeKeysNavigationChange,
+                keepScreenOn = vm.keepScreenOn.collectAsState().value,
+                onKeepScreenOnChange = vm::onKeepScreenOnChange,
+                pageTurnHaptics = vm.pageTurnHaptics.collectAsState().value,
+                onPageTurnHapticsChange = vm::onPageTurnHapticsChange,
 
                 onCacheClear = vm::onClearImageCache,
                 onnxRuntimeSettingsState = vm.onnxRuntimeSettingsState,

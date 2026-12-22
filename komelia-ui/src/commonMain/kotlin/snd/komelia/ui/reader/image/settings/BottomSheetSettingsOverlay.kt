@@ -132,6 +132,7 @@ fun BottomSheetSettingsOverlay(
     onFlashWithChange: (ReaderFlashColor) -> Unit,
     flashDuration: Long,
     onFlashDurationChange: (Long) -> Unit,
+    deviceSettings: @Composable () -> Unit,
 
     pagedReaderState: PagedReaderState,
     continuousReaderState: ContinuousReaderState,
@@ -279,7 +280,8 @@ fun BottomSheetSettingsOverlay(
                             flashWith = flashWith,
                             onFlashWithChange = onFlashWithChange,
                             flashDuration = flashDuration,
-                            onFlashDurationChange = onFlashDurationChange
+                            onFlashDurationChange = onFlashDurationChange,
+                            deviceSettings = deviceSettings,
                         )
                     }
                 }
@@ -586,6 +588,7 @@ private fun BottomSheetImageSettings(
     onFlashWithChange: (ReaderFlashColor) -> Unit,
     flashDuration: Long,
     onFlashDurationChange: (Long) -> Unit,
+    deviceSettings: @Composable () -> Unit,
 
     ) {
     Column {
@@ -615,6 +618,7 @@ private fun BottomSheetImageSettings(
             flashDuration = flashDuration,
             onFlashDurationChange = onFlashDurationChange,
         )
+        deviceSettings()
         HorizontalDivider(Modifier.padding(vertical = 5.dp))
 
         val zoomPercentage = remember(zoom) { (zoom * 100).roundToInt() }

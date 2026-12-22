@@ -10,6 +10,7 @@ import snd.komelia.settings.model.LayoutScaleType
 import snd.komelia.settings.model.PageDisplayLayout
 import snd.komelia.settings.model.PagedReadingDirection
 import snd.komelia.settings.model.ReaderFlashColor
+import snd.komelia.settings.model.ReaderOrientation
 import snd.komelia.settings.model.ReaderType
 
 interface ImageReaderSettingsRepository {
@@ -69,6 +70,21 @@ interface ImageReaderSettingsRepository {
 
     fun getVolumeKeysNavigation(): Flow<Boolean>
     suspend fun putVolumeKeysNavigation(enable: Boolean)
+
+    fun getKeepScreenOn(): Flow<Boolean>
+    suspend fun putKeepScreenOn(enable: Boolean)
+
+    fun getOrientation(): Flow<ReaderOrientation>
+    suspend fun putOrientation(orientation: ReaderOrientation)
+
+    fun getCustomBrightnessEnabled(): Flow<Boolean>
+    suspend fun putCustomBrightnessEnabled(enable: Boolean)
+
+    fun getBrightness(): Flow<Float>
+    suspend fun putBrightness(brightness: Float)
+
+    fun getPageTurnHaptics(): Flow<Boolean>
+    suspend fun putPageTurnHaptics(enable: Boolean)
 
     fun getUpscalerMode(): Flow<UpscaleMode>
     suspend fun putUpscalerMode(mode: UpscaleMode)
