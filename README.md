@@ -63,7 +63,7 @@ Available platforms include: `linux-x86_64`, `windows-x86_64`
 
 - `docker build -t komelia-build-<platform> . -f ./cmake/<platform>.Dockerfile`
 - `docker run --rm -v "$PWD":/build komelia-build-<platform>`
-- `./gradlew <platform>_copyJniLibs` (for `windows-x86_64` add `--no-configuration-cache`)
+- `./gradlew <platform>_copyJniLibs`
 - `./gradlew buildEpubReaders`
 
 Then choose your packaging option:

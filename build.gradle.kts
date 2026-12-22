@@ -214,7 +214,7 @@ tasks.register<Sync>("windows-x86_64_copyJniLibs") {
     from("$windowsBuildDir/sysroot/bin/")
     into(resourcesDir)
     val dependencies = windowsLibs
-    include { it.name in windowsLibs }
+    include { it.name in dependencies }
 
     // include mingw dlls if compiled using system toolchain
     from("/usr/x86_64-w64-mingw32/bin/")
