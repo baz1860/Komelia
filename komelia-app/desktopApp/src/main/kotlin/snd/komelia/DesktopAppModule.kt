@@ -39,6 +39,7 @@ import snd.komelia.db.offline.ExposedOfflineLibraryRepository
 import snd.komelia.db.offline.ExposedOfflineMediaServerRepository
 import snd.komelia.db.offline.ExposedOfflineReadProgressRepository
 import snd.komelia.db.offline.ExposedOfflineSeriesMetadataRepository
+import snd.komelia.db.offline.ExposedOfflineReadListRepository
 import snd.komelia.db.offline.ExposedOfflineSeriesRepository
 import snd.komelia.db.offline.ExposedOfflineSettingsRepository
 import snd.komelia.db.offline.ExposedOfflineTasksRepository
@@ -214,6 +215,7 @@ class DesktopAppModule(
             readProgressRepository = ExposedOfflineReadProgressRepository(databases.offline),
             seriesMetadataRepository = ExposedOfflineSeriesMetadataRepository(databases.offline),
             seriesRepository = ExposedOfflineSeriesRepository(databases.offline),
+            readListRepository = ExposedOfflineReadListRepository(databases.offline),
             thumbnailBookRepository = ExposedOfflineThumbnailBookRepository(databases.offline),
             thumbnailSeriesRepository = ExposedOfflineThumbnailSeriesRepository(databases.offline),
             userRepository = ExposedOfflineUserRepository(databases.offline),

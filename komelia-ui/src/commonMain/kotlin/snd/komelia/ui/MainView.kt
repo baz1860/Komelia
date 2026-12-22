@@ -121,7 +121,8 @@ fun MainView(
                 LocalBookDownloadEvents provides dependencies.offlineDependencies?.bookDownloadEvents,
                 LocalOfflineMode provides dependencies.isOffline,
                 LocalKomgaState provides dependencies.komgaSharedState,
-                LocalOfflineAvailable provides (dependencies.offlineDependencies != null)
+                LocalOfflineAvailable provides (dependencies.offlineDependencies != null),
+                LocalOfflineTaskEmitter provides dependencies.offlineDependencies?.taskEmitter,
             ) {
                 MainContent(platformType, dependencies.komgaSharedState)
 

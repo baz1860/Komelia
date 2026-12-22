@@ -4,6 +4,7 @@ import snd.komelia.db.TransactionTemplate
 import snd.komelia.offline.action.OfflineAction
 import snd.komelia.offline.library.actions.LibraryDeleteAction
 import snd.komelia.offline.library.repository.OfflineLibraryRepository
+import snd.komelia.offline.readlist.repository.OfflineReadListRepository
 import snd.komelia.offline.server.model.OfflineMediaServerId
 import snd.komelia.offline.server.repository.OfflineMediaServerRepository
 import snd.komelia.offline.user.actions.UserDeleteAction
@@ -13,6 +14,7 @@ class MediaServerDeleteAction(
     private val mediaServerRepository: OfflineMediaServerRepository,
     private val libraryRepository: OfflineLibraryRepository,
     private val userRepository: OfflineUserRepository,
+    private val readListRepository: OfflineReadListRepository,
     private val transactionTemplate: TransactionTemplate,
     private val libraryDeleteAction: LibraryDeleteAction,
     private val userDeleteAction: UserDeleteAction,
@@ -25,6 +27,8 @@ class MediaServerDeleteAction(
             for (library in libraries) {
                 libraryDeleteAction.execute(library.id)
             }
+
+            readListRepository.deleteAllByMediaServer(serverId)
 
             val users = userRepository.findAllByServer(serverId)
             for (user in users) {

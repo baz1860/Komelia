@@ -7,6 +7,7 @@ import snd.komelia.offline.model.BookMetadataPatchCapability
 import snd.komelia.offline.tasks.model.TaskEntry.TaskStatus.NEW
 import snd.komga.client.book.KomgaBookId
 import snd.komga.client.library.KomgaLibraryId
+import snd.komga.client.readlist.KomgaReadListId
 import snd.komga.client.series.KomgaSeriesId
 
 const val HIGHEST_PRIORITY = 8
@@ -105,6 +106,18 @@ sealed interface TaskData {
     @SerialName("DownloadSeries")
     data class DownloadSeries(val seriesId: KomgaSeriesId) : TaskData {
         override val uniqueName = "DownloadSeries_${seriesId}"
+    }
+
+    @Serializable
+    @SerialName("DownloadReadList")
+    data class DownloadReadList(val readListId: KomgaReadListId) : TaskData {
+        override val uniqueName = "DownloadReadList_${readListId}"
+    }
+
+    @Serializable
+    @SerialName("DeleteReadList")
+    data class DeleteReadList(val readListId: KomgaReadListId) : TaskData {
+        override val uniqueName = "DeleteReadList_${readListId}"
     }
 
     @Serializable

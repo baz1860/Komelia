@@ -58,6 +58,9 @@ import snd.komelia.offline.media.repository.OfflineMediaRepository
 import snd.komelia.offline.mediacontainer.BookContentExtractors
 import snd.komelia.offline.mediacontainer.DivinaExtractor
 import snd.komelia.offline.mediacontainer.EpubExtractor
+import snd.komelia.offline.readlist.repository.OfflineReadListRepository
+import snd.komelia.offline.readlist.actions.ReadListDeleteAction
+import snd.komelia.offline.readlist.actions.ReadListKomgaImportAction
 import snd.komelia.offline.readprogress.OfflineReadProgressRepository
 import snd.komelia.offline.readprogress.actions.ProgressCompleteForBookAction
 import snd.komelia.offline.readprogress.actions.ProgressCompleteForSeriesAction
@@ -118,6 +121,7 @@ data class OfflineRepositories(
     val bookDtoRepository: OfflineBookDtoRepository,
     val referentialRepository: OfflineReferentialRepository,
     val seriesDtoRepository: OfflineSeriesDtoRepository,
+    val readListRepository: OfflineReadListRepository,
     val logJournalRepository: LogJournalRepository,
     val transactionTemplate: TransactionTemplate,
 
@@ -190,6 +194,13 @@ abstract class OfflineModule(
             .stateIn(moduleScope, SharingStarted.Eagerly, null)
 
 
+        val readListApi = OfflineReadListApi(
+            readListRepository = repositories.readListRepository,
+            bookDtoRepository = repositories.bookDtoRepository,
+            thumbnailBookRepository = repositories.thumbnailBookRepository,
+            offlineServer = offlineServerFlow,
+            offlineUserId = offlineUserId,
+        )
         val komgaApi = OfflineKomgaApi(
             actuatorApi = OfflineActuatorApi(),
             announcementsApi = OfflineAnnouncementsApi(),
@@ -201,6 +212,7 @@ abstract class OfflineModule(
                 readProgressRepository = repositories.readProgressRepository,
                 actions = actions,
                 fileContentExtractors = fileService,
+                readListApi = readListApi,
                 offlineUserId = offlineUserId,
             ),
             collectionsApi = OfflineCollectionsApi(),
@@ -211,7 +223,7 @@ abstract class OfflineModule(
                 offlineUserId = offlineUserId,
                 actions = actions
             ),
-            readListApi = OfflineReadListApi(),
+            readListApi = readListApi,
             referentialApi = OfflineReferentialApi(
                 referentialRepository = repositories.referentialRepository
             ),
@@ -240,6 +252,8 @@ abstract class OfflineModule(
             taskEmitter = taskEmitter,
             downloadManager = downloadManager,
             komgaBookClient = komgaClientFactory.bookClient(),
+            komgaReadListClient = komgaClientFactory.readListClient(),
+            onlineServerUrl = onlineServerUrl,
         )
         val taskProcessor = TaskProcessor(
             tasksRepository = repositories.tasksRepository,
@@ -253,9 +267,11 @@ abstract class OfflineModule(
             bookClient = komgaClientFactory.bookClient(),
             seriesClient = komgaClientFactory.seriesClient(),
             libraryClient = komgaClientFactory.libraryClient(),
+            readListClient = komgaClientFactory.readListClient(),
             libraryRepository = repositories.libraryRepository,
             seriesRepository = repositories.seriesRepository,
             bookRepository = repositories.bookRepository,
+            readListRepository = repositories.readListRepository,
             mediaServerRepository = repositories.mediaServerRepository,
             logJournalRepository = repositories.logJournalRepository,
             settingsRepository = repositories.offlineSettingsRepository,
@@ -265,6 +281,8 @@ abstract class OfflineModule(
             bookImportAction = actions.get(),
             bookMarkDeletedAction = actions.get(),
             syncReadProgressAction = actions.get(),
+            readListImportAction = actions.get(),
+            readListDeleteAction = actions.get(),
         )
         taskProcessor.initialize()
 
@@ -326,6 +344,7 @@ abstract class OfflineModule(
             mediaServerRepository = repositories.mediaServerRepository,
             libraryRepository = repositories.libraryRepository,
             userRepository = repositories.userRepository,
+            readListRepository = repositories.readListRepository,
             transactionTemplate = repositories.transactionTemplate,
             libraryDeleteAction = libraryDeleteAction,
             userDeleteAction = userDeleteAction,
@@ -465,6 +484,16 @@ abstract class OfflineModule(
                     userRepository = repositories.userRepository,
                     logJournalRepository = repositories.logJournalRepository,
                     transactionTemplate = repositories.transactionTemplate
+                ),
+                ReadListKomgaImportAction(
+                    readListRepository = repositories.readListRepository,
+                    bookRepository = repositories.bookRepository,
+                    taskEmitter = taskEmitter,
+                ),
+                ReadListDeleteAction(
+                    readListRepository = repositories.readListRepository,
+                    bookRepository = repositories.bookRepository,
+                    taskEmitter = taskEmitter,
                 ),
                 MediaServerSaveAction(
                     mediaServerRepository = repositories.mediaServerRepository,

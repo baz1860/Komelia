@@ -29,9 +29,9 @@ import androidx.compose.ui.unit.dp
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.Res
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.readlist_book_count
 import org.jetbrains.compose.resources.pluralStringResource
-import snd.komelia.ui.LocalKomgaState
 import snd.komelia.ui.common.images.ReadListThumbnail
 import snd.komelia.ui.common.menus.ReadListActionsMenu
+import snd.komelia.ui.common.menus.readListActionsAvailable
 import snd.komga.client.readlist.KomgaReadList
 
 @Composable
@@ -64,7 +64,7 @@ private fun ReadListCardHoverOverlay(
     onReadListDelete: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val isAdmin = LocalKomgaState.current.authenticatedUser.collectAsState().value?.roleAdmin() ?: true
+    val showActions = readListActionsAvailable()
     val interactionSource = remember { MutableInteractionSource() }
     val isHovered = interactionSource.collectIsHoveredAsState()
     var isActionsMenuExpanded by remember { mutableStateOf(false) }
@@ -80,7 +80,7 @@ private fun ReadListCardHoverOverlay(
     ) {
         content()
 
-        if (showOverlay.value && isAdmin) {
+        if (showOverlay.value && showActions) {
             Row(
                 modifier = Modifier.fillMaxSize(),
                 verticalAlignment = Alignment.Bottom,

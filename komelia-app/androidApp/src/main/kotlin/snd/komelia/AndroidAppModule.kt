@@ -40,6 +40,7 @@ import snd.komelia.db.offline.ExposedOfflineLibraryRepository
 import snd.komelia.db.offline.ExposedOfflineMediaServerRepository
 import snd.komelia.db.offline.ExposedOfflineReadProgressRepository
 import snd.komelia.db.offline.ExposedOfflineSeriesMetadataRepository
+import snd.komelia.db.offline.ExposedOfflineReadListRepository
 import snd.komelia.db.offline.ExposedOfflineSeriesRepository
 import snd.komelia.db.offline.ExposedOfflineSettingsRepository
 import snd.komelia.db.offline.ExposedOfflineTasksRepository
@@ -210,6 +211,7 @@ class AndroidAppModule(
             bookDtoRepository = ExposedOfflineBookDtoRepository(databases.offline),
             referentialRepository = ExposedOfflineReferentialRepository(databases.offline),
             seriesDtoRepository = ExposedSeriesDtoRepository(databases.offline),
+            readListRepository = ExposedOfflineReadListRepository(databases.offline),
             tasksRepository = ExposedOfflineTasksRepository(databases.offline),
             logJournalRepository = ExposedLogJournalRepository(databases.offline),
             offlineSettingsRepository = ExposedOfflineSettingsRepository(databases.offline).let { repo ->

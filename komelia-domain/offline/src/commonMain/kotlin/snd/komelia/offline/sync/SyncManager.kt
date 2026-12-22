@@ -3,6 +3,7 @@ package snd.komelia.offline.sync
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.client.plugins.*
 import io.ktor.http.*
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -16,6 +17,9 @@ import snd.komelia.offline.book.actions.BookMarkRemoteDeletedAction
 import snd.komelia.offline.book.repository.OfflineBookRepository
 import snd.komelia.offline.library.actions.LibraryKomgaImportAction
 import snd.komelia.offline.library.repository.OfflineLibraryRepository
+import snd.komelia.offline.readlist.actions.ReadListDeleteAction
+import snd.komelia.offline.readlist.actions.ReadListKomgaImportAction
+import snd.komelia.offline.readlist.repository.OfflineReadListRepository
 import snd.komelia.offline.series.actions.SeriesKomgaImportAction
 import snd.komelia.offline.series.repository.OfflineSeriesRepository
 import snd.komelia.offline.server.repository.OfflineMediaServerRepository
@@ -28,6 +32,7 @@ import snd.komelia.offline.user.model.OfflineUser
 import snd.komga.client.book.KomgaBookClient
 import snd.komga.client.library.KomgaLibrary
 import snd.komga.client.library.KomgaLibraryClient
+import snd.komga.client.readlist.KomgaReadListClient
 import snd.komga.client.series.KomgaSeries
 import snd.komga.client.series.KomgaSeriesClient
 import snd.komga.client.user.KomgaUser
@@ -43,10 +48,12 @@ class SyncManager(
     private val bookClient: KomgaBookClient,
     private val seriesClient: KomgaSeriesClient,
     private val libraryClient: KomgaLibraryClient,
+    private val readListClient: KomgaReadListClient,
 
     private val libraryRepository: OfflineLibraryRepository,
     private val seriesRepository: OfflineSeriesRepository,
     private val bookRepository: OfflineBookRepository,
+    private val readListRepository: OfflineReadListRepository,
     private val mediaServerRepository: OfflineMediaServerRepository,
     private val logJournalRepository: LogJournalRepository,
     private val settingsRepository: OfflineSettingsRepository,
@@ -57,6 +64,8 @@ class SyncManager(
     private val bookImportAction: BookKomgaImportAction,
     private val bookMarkDeletedAction: BookMarkRemoteDeletedAction,
     private val syncReadProgressAction: SyncReadProgressAction,
+    private val readListImportAction: ReadListKomgaImportAction,
+    private val readListDeleteAction: ReadListDeleteAction,
 ) {
     private val coroutineScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
 
@@ -71,6 +80,7 @@ class SyncManager(
 
         syncReadProgressAction.execute(onlineUser)
         syncDataToLocal(onlineUser)
+        syncReadLists(onlineUser)
 
     }
 
@@ -104,6 +114,29 @@ class SyncManager(
         }
 
         settingsRepository.putDataSyncDate(newSyncDate)
+    }
+
+    // Runs on every sync: picks up renames, reordering and books added on the server,
+    // and queues downloads for books that aren't stored yet.
+    private suspend fun syncReadLists(onlineUser: KomgaUser) {
+        val server = mediaServerRepository.findByUserId(onlineUser.id) ?: return
+        for (readList in readListRepository.findAllByMediaServer(server.id)) {
+            try {
+                val remote = readListClient.getOne(readList.id)
+                readListImportAction.execute(remote, server.id)
+            } catch (e: ClientRequestException) {
+                logger.catching(e)
+                if (e.response.status == HttpStatusCode.NotFound) {
+                    // Keep the downloaded books; only the list itself is gone
+                    readListDeleteAction.execute(readList.id, deleteBooks = false)
+                }
+                logJournalRepository.logError(e) { "Read list sync error '${readList.name}'" }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                logger.catching(e)
+                logJournalRepository.logError(e) { "Read list sync error '${readList.name}'" }
+            }
+        }
     }
 
     private suspend fun syncSeriesData(library: KomgaLibrary, userId: KomgaUserId) {

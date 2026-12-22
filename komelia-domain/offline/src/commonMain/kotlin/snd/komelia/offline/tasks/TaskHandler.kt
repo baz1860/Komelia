@@ -8,6 +8,9 @@ import snd.komelia.offline.book.actions.BookMetadataRefreshAction
 import snd.komelia.offline.book.repository.OfflineBookRepository
 import snd.komelia.offline.library.actions.LibraryDeleteAction
 import snd.komelia.offline.library.actions.LibraryEmptyTrashAction
+import snd.komelia.offline.readlist.actions.ReadListDeleteAction
+import snd.komelia.offline.readlist.actions.ReadListKomgaImportAction
+import snd.komelia.offline.server.actions.MediaServerSaveAction
 import snd.komelia.offline.series.actions.SeriesAggregateBookMetadataAction
 import snd.komelia.offline.series.actions.SeriesDeleteAction
 import snd.komelia.offline.series.actions.SeriesRefreshMetadataAction
@@ -26,6 +29,8 @@ import snd.komelia.offline.tasks.model.TaskData.ScanLibrary
 import snd.komelia.offline.tasks.model.TaskEntry
 import snd.komga.client.book.KomgaBookClient
 import snd.komga.client.common.KomgaPageRequest
+import snd.komga.client.readlist.KomgaReadListClient
+import kotlinx.coroutines.flow.StateFlow
 import snd.komga.client.search.anyOfBooks
 
 private val logger = KotlinLogging.logger { }
@@ -36,6 +41,8 @@ class TaskHandler(
     private val taskEmitter: OfflineTaskEmitter,
     private val downloadManager: PlatformDownloadManager,
     private val komgaBookClient: KomgaBookClient,
+    private val komgaReadListClient: KomgaReadListClient,
+    private val onlineServerUrl: StateFlow<String>,
 ) {
     suspend fun handleTask(entry: TaskEntry) {
         logger.info { "handling task ${entry.task}" }
@@ -86,6 +93,14 @@ class TaskHandler(
 
                 books.forEach { taskEmitter.downloadBook(it.id) }
             }
+
+            is TaskData.DownloadReadList -> {
+                val readList = komgaReadListClient.getOne(task.readListId)
+                val server = actions.get<MediaServerSaveAction>().execute(onlineServerUrl.value)
+                actions.get<ReadListKomgaImportAction>().execute(readList, server.id)
+            }
+
+            is TaskData.DeleteReadList -> actions.get<ReadListDeleteAction>().execute(task.readListId)
 
             is TaskData.DownloadBookCancel -> downloadManager.cancelBookDownload(task.bookId)
             is TaskData.DeleteBookFiles -> actions.get<BookDeleteFilesAction>().execute(task.file)
